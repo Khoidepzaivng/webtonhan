@@ -60,7 +60,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       await store.runTransaction(async tx=>{const profileSnap=await tx.get(userRef); const balance=Number(profileSnap.data()?.balance||0); if(b.payWithWallet&&balance<total) throw new Error('Số dư ví không đủ.'); if(b.payWithWallet) tx.update(userRef,{balance:balance-total,updatedAt:stamp()}); const root=store.collection('orders').doc(id); tx.create(root,{...orderData,id,uid}); tx.create(userRef.collection('orders').doc(id),{...orderData,id,uid});});
       const base=(process.env.APP_URL||'https://webtonhan.vercel.app').replace(/\/$/,'');
       const adminUrl=base+'/adminonggiabatcoctrecon%40webtonhan/';
-      const itemRows=clean.map(it=>'<li>'+escapeHtml(it.name)+' × '+it.qty+' — '+(it.price*it.qty).toLocaleString('vi-VN')+'đ</li>').join('');
+      const itemRows=clean.map((it: {name:string;price:number;qty:number})=>'<li>'+escapeHtml(it.name)+' × '+it.qty+' — '+(it.price*it.qty).toLocaleString('vi-VN')+'đ</li>').join('');
       const html=`<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;color:#172033"><h2>ROYAL GAMING · Đơn hàng mới cần xác nhận</h2><p>Mã đơn: <b>${escapeHtml(orderCode)}</b></p><p>ID Roblox: <b>${escapeHtml(orderData.accountId)}</b></p><p>Liên hệ: ${escapeHtml(orderData.contact)}</p><ul>${itemRows}</ul><p>Tổng tiền: <b>${total.toLocaleString('vi-VN')}đ</b></p><p>Thanh toán: ${orderData.payment==='vi'?'Ví website':'ZaloPay'}</p><p>Ghi chú: ${escapeHtml(orderData.note||'Không có')}</p><p>Trạng thái: Chờ xác nhận</p><p><a href="${adminUrl}">Mở Admin để kiểm tra đơn</a></p></div>`;
       await notifyAdmins('[ROYAL GAMING] Đơn hàng mới · '+orderCode,html);
       return res.status(200).json({id,uid,...orderData});
