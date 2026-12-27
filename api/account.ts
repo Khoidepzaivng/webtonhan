@@ -45,8 +45,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const q = owner ? await store.collection(name).orderBy('createdAt','desc').limit(150).get() : await userRef.collection(name).orderBy('createdAt','desc').limit(100).get();
       return q.docs.map(d => {
         const raw = d.data();
-        const receiptStoragePath = String(raw.receiptStoragePath || '');
-        const { receiptStoragePath: _privateReceiptPath, ...safeData } = raw;
+        const safeData: any = { ...raw };
+        const receiptStoragePath = String(safeData.receiptStoragePath || '');
+        delete safeData.receiptStoragePath;
         return { id: d.id, ...safeData, ...(name === 'topups' ? { receiptImageAvailable: Boolean(receiptStoragePath) } : {}) };
       });
     };
