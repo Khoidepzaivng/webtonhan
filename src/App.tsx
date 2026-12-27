@@ -167,7 +167,7 @@ export default function App() {
       }}
     >
       {phase === "splash" ? (
-        <SplashView onDone={() => { const user = auth.currentUser; if (user) { enterShop(user.displayName || user.email || "", user.providerData.some(p => p.providerId === "google.com") ? "google" : "email").catch(() => setPhase("login")); } else setPhase("login"); window.scrollTo({ top: 0 }); }} onSkip={() => { const user = auth.currentUser; if (user) { enterShop(user.displayName || user.email || "", user.providerData.some(p => p.providerId === "google.com") ? "google" : "email").catch(() => setPhase("login")); } else { setPhase("shop"); setTab("home"); } window.scrollTo({ top: 0 }); }} />
+        <SplashView onDone={() => { const user = auth.currentUser; if (user) { enterShop(user.displayName || user.email || "", user.providerData.some(p => p.providerId === "google.com") ? "google" : "email").catch(() => setPhase("login")); } else setPhase("login"); window.scrollTo({ top: 0 }); }} />
       ) : phase === "login" ? (
         <LoginView onEnter={enterShop} />
       ) : (
@@ -341,7 +341,7 @@ export default function App() {
 
 /* ================= SPLASH (video màn hình chờ của shop) ================= */
 
-function SplashView({ onDone, onSkip }: { onDone: () => void; onSkip: () => void }) {
+function SplashView({ onDone }: { onDone: () => void }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   useEffect(() => {
     videoRef.current?.play().catch(() => { /* nút Bỏ qua vẫn dùng được */ });
@@ -371,9 +371,9 @@ function SplashView({ onDone, onSkip }: { onDone: () => void; onSkip: () => void
       />
       <div className="relative mt-auto bg-gradient-to-t from-[#07031c] via-[#07031c]/70 to-transparent px-3 pb-4 pt-10 sm:px-5">
         <div className="mx-auto w-full max-w-md">
-          <button type="button" onClick={onSkip}
+          <button type="button" onClick={onDone}
             className="btn-fire font-display w-full rounded-2xl px-4 py-3.5 text-xl font-extrabold tracking-wide text-white">
-            Bỏ qua — Xem shop →
+            Bỏ qua — Vào shop →
           </button>
           <p className="mt-3 text-center text-[11px] leading-relaxed text-violet-300">
             <a href="https://firebase.google.com/docs/auth/web/google-signin" target="_blank" rel="noopener"
