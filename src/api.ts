@@ -32,3 +32,6 @@ export const createOrder = (data: {accountId:string;contact:string;note:string;p
 export const createSupport = (data: {name:string;contact:string;message:string}) => request<Ticket>('/api/shop', {action:'support', ...data});
 export const createDonation = (data: {name:string;amount:number;message:string}) => request<Donation>('/api/shop', {action:'donation', ...data});
 export const approveTopup = (id: string, action: 'approve' | 'reject' = 'approve') => request<{id:string}>('/api/approve-topup', {id, action});
+
+export const analyzeTopupReceipt = (topupId: string, imageData: string) =>
+  request<{analysis:string;verdict:"match"|"mismatch"|"uncertain";note:string}>('/api/verify-topup-image', {topupId,imageData});
