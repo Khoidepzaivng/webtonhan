@@ -1,0 +1,46 @@
+import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { db, fail, isAdmin, requireUser } from './_lib/firebaseAdmin';
+
+export default async function handler(req: VercelRequest, res: VercelResponse) {
+  try {
+    const decoded = await requireUser(req);
+    const store = db();
+    const userRef = store.collection('users').doc(decoded.uid);
+    if (req.method === 'POST') {
+      if (req.body?.action !== 'ensure') return res.status(400).json({ error: 'Yêu cầu không hợp lệ.' });
+      const snap = await userRef.get();
+      if (!snap.exists) {
+        let code = '';
+        for (let attempt = 0; attempt < 8; attempt++) {
+          const candidate = `TN-${String(Math.floor(100000 + Math.random() * 900000))}`;
+          const codeRef = store.collection('tnCodes').doc(candidate);
+          try {
+            await store.runTransaction(async tx => {
+              const existing = await tx.get(codeRef);
+              if (existing.exists) throw new Error('CODE_COLLISION');
+              tx.create(codeRef, { uid: decoded.uid, createdAt: new Date().toISOString() });
+              tx.create(userRef, { uid: decoded.uid, email: decoded.email || '', displayName: String(req.body.displayName || decoded.name || '').slice(0,80), tnCode: candidate, balance: 0, loginMethod: req.body.loginMethod === 'email' ? 'email' : 'google', createdAt: new Date().toISOString() });
+            });
+            code = candidate; break;
+          } catch (e: any) { if (e.message !== 'CODE_COLLISION') throw e; }
+        }
+        if (!code) throw new Error('Không tạo được mã TN, vui lòng thử lại.');
+      } else {
+        await userRef.set({ uid: decoded.uid, email: decoded.email || '', displayName: String(req.body.displayName || decoded.name || snap.data()?.displayName || '').slice(0,80), loginMethod: req.body.loginMethod === 'email' ? 'email' : 'google', updatedAt: new Date().toISOString() }, { merge: true });
+      }
+      const data = (await userRef.get()).data()!;
+      return res.status(200).json({ code: data.tnCode, displayName: data.displayName });
+    }
+    if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed' });
+    const profileSnap = await userRef.get();
+    if (!profileSnap.exists) return res.status(404).json({ error: 'Chưa khởi tạo hồ sơ tài khoản.' });
+    const profile = profileSnap.data()!;
+    const owner = isAdmin(decoded.uid);
+    const collect = async (name: string) => {
+      const q = owner ? await store.collection(name).orderBy('createdAt','desc').limit(150).get() : await userRef.collection(name).orderBy('createdAt','desc').limit(100).get();
+      return q.docs.map(d => ({ id: d.id, ...d.data() }));
+    };
+    const [orders,tickets,donations,topups] = await Promise.all([collect('orders'),collect('tickets'),collect('donations'),collect('topups')]);
+    return res.status(200).json({ isOwner: owner, balance: Number(profile.balance || 0), accountCode: profile.tnCode, loginMethod: profile.loginMethod || '', email: profile.email || '', orders, tickets, donations, topups });
+  } catch (e) { return fail(res, e, 401); }
+}
