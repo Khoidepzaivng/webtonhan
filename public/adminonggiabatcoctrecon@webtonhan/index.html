@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin Control · Tờ Nhân Shop</title>
+<style>
+:root{color-scheme:dark;--bg:#090817;--card:#17132c;--line:#39305f;--muted:#b9afd9;--gold:#ffc857;--pink:#fa69c9}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#25134a,#090817 55%);color:#fff;font:15px/1.5 Inter,system-ui,sans-serif}
+main{max-width:1100px;margin:auto;padding:24px 16px 60px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h1{font-size:clamp(24px,5vw,36px);margin:4px 0;color:var(--gold)}.muted{color:var(--muted);font-size:13px}
+button{border:1px solid #8062bd;background:#33205a;color:#fff;padding:10px 14px;border-radius:12px;font-weight:700;cursor:pointer}button:disabled{opacity:.5;cursor:wait}
+.primary{background:linear-gradient(90deg,#a72dd5,#e33c9f);border:0}.danger{background:#5a1d35;border-color:#9b3d65}
+.notice,.panel,.stat{background:#17132c;border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:16px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:18px}.stat strong{display:block;font-size:28px;color:var(--gold)}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin-top:20px}.tab.active{background:#6e2da0;border-color:#dc80ff}
+.list{display:grid;gap:10px;margin-top:12px}.item{border:1px solid var(--line);border-radius:13px;padding:13px;background:#100d20}.itemhead{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}.price{color:var(--gold);font-weight:800}.empty{text-align:center;color:var(--muted);padding:28px}
+#login{margin-top:24px}.hidden{display:none!important}.tag{font-size:12px;border-radius:99px;padding:3px 9px;background:#40315d;color:#e9d7ff}
+</style>
+</head>
+<body><main>
+<header class="top"><div><div class="muted">TỜ NHÂN · GEAR 5 SHOP</div><h1>ADMIN CONTROL PANEL</h1><div class="muted">Khu vực quản trị riêng · Quyền truy cập được xác minh ở máy chủ</div></div><div><button id="reload" class="hidden">Làm mới dữ liệu</button><button id="logout" class="hidden danger">Đăng xuất</button></div></header>
+<section id="login" class="panel"><h2>Đăng nhập quản trị</h2><p class="muted">Đăng nhập bằng tài khoản Google đã được chủ shop cấp quyền admin.</p><button id="loginBtn" class="primary">Đăng nhập Google</button><p id="status" class="muted"></p></section>
+<section id="dashboard" class="hidden">
+<div class="stats">
+<div class="stat"><span class="muted">Tổng đơn hàng</span><strong id="ordersCount">0</strong></div>
+<div class="stat"><span class="muted">Chờ nạp tiền</span><strong id="pendingCount">0</strong></div>
+<div class="stat"><span class="muted">Yêu cầu hỗ trợ</span><strong id="ticketsCount">0</strong></div>
+<div class="stat"><span class="muted">Lượt donate</span><strong id="donationsCount">0</strong></div>
+</div>
+<nav id="tabs">
+<button class="tab active" data-tab="orders">Đơn hàng</button><button class="tab" data-tab="topups">Nạp tiền</button><button class="tab" data-tab="tickets">Hỗ trợ</button><button class="tab" data-tab="donations">Donate</button>
+</nav>
+<section class="panel"><div class="top"><h2 id="sectionTitle">Quản lý đơn hàng</h2><span class="muted" id="updated"></span></div><div id="content" class="list"></div></section>
+</section>
+<div id="toast" class="notice hidden"></div>
+</main>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+const app=initializeApp({apiKey:"AIzaSyBF7hyUT9Y_5DJYwXzN301h7-4GYhgpo8M",authDomain:"studio-8687424225-7e45d.firebaseapp.com",projectId:"studio-8687424225-7e45d",storageBucket:"studio-8687424225-7e45d.firebasestorage.app",messagingSenderId:"1020330441633",appId:"1:1020330441633:web:343942528fe0e7a559e9e0"});
+const auth=getAuth(app),provider=new GoogleAuthProvider();
+const $=id=>document.getElementById(id);let data=null,currentTab="orders";
+const money=n=>Number(n||0).toLocaleString("vi-VN")+"đ";
+const date=s=>s?new Date(s).toLocaleString("vi-VN"):"";
+const safe=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function toast(s){$("toast").textContent=s;$("toast").classList.remove("hidden");}
+async function api(path,opts={}){const user=auth.currentUser;if(!user)throw Error("Bạn cần đăng nhập lại.");const token=await user.getIdToken();const r=await fetch(path,{...opts,headers:{"Content-Type":"application/json",Authorization:"Bearer "+token,...opts.headers}});const j=await r.json().catch(()=>({}));if(!r.ok)throw Error(j.error||"Máy chủ trả lỗi "+r.status);return j;}
+async function load(){try{const d=await api("/api/account");if(!d.isOwner){$("dashboard").classList.add("hidden");toast("Tài khoản chưa được cấp quyền admin. Hãy kiểm tra ADMIN_UID trên Vercel.");return;}data=d;$("login").classList.add("hidden");$("dashboard").classList.remove("hidden");$("reload").classList.remove("hidden");$("logout").classList.remove("hidden");$("ordersCount").textContent=d.orders.length;$("pendingCount").textContent=d.topups.filter(x=>x.status!=="da-nap").length;$("ticketsCount").textContent=d.tickets.length;$("donationsCount").textContent=d.donations.length;$("updated").textContent="Cập nhật: "+new Date().toLocaleTimeString("vi-VN");render();}catch(e){toast(e.message);}}
+const titles={orders:"Quản lý đơn hàng",topups:"Duyệt yêu cầu nạp tiền",tickets:"Yêu cầu hỗ trợ",donations:"Lịch sử donate"};
+function render(){document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===currentTab));$("sectionTitle").textContent=titles[currentTab];const rows=data?.[currentTab]||[];if(!rows.length){$("content").innerHTML='<div class="empty">Chưa có dữ liệu.</div>';return;}
+$("content").innerHTML=rows.map(x=>{
+if(currentTab==="orders")return '<article class="item"><div class="itemhead"><b>'+safe(x.code||x.id)+'</b><span class="tag">'+safe(x.status||x.payment||"Mới")+'</span></div><p>'+safe(x.accountId||"")+' · '+safe(x.contact||"")+'</p><p>'+((x.items||[]).map(i=>safe(i.name)+" × "+safe(i.qty)).join("<br>"))+'</p><div class="itemhead"><span class="muted">'+date(x.createdAt)+'</span><span class="price">'+money(x.total)+'</span></div>'+(x.note?'<p class="muted">Ghi chú: '+safe(x.note)+'</p>':"")+'</article>';
+if(currentTab==="topups")return '<article class="item"><div class="itemhead"><b>'+safe(x.code||x.id)+'</b><span class="tag">'+(x.status==="da-nap"?"Đã cộng":"Đang chờ")+'</span></div><p>'+safe(x.name)+' · '+safe(x.contact)+'</p><div class="itemhead"><span class="muted">'+date(x.createdAt)+'</span><span class="price">'+money(x.amount)+'</span></div>'+(x.status!=="da-nap"?'<button class="primary approve" data-id="'+safe(x.id)+'">Đã nhận tiền · Cộng ví</button>':"")+'</article>';
+if(currentTab==="tickets")return '<article class="item"><b>'+safe(x.name)+'</b><p>'+safe(x.contact)+'</p><p>'+safe(x.message)+'</p><span class="muted">'+date(x.createdAt)+'</span></article>';
+return '<article class="item"><div class="itemhead"><b>'+safe(x.name)+'</b><span class="price">'+money(x.amount)+'</span></div><p>'+safe(x.message||"")+'</p><span class="muted">'+date(x.createdAt)+'</span></article>';
+}).join("");}
+$("tabs").addEventListener("click",e=>{const b=e.target.closest("[data-tab]");if(!b)return;currentTab=b.dataset.tab;render();});
+$("content").addEventListener("click",async e=>{const b=e.target.closest(".approve");if(!b)return;if(!confirm("Xác nhận đã nhận tiền và cộng "+b.parentElement.querySelector(".price").textContent+" vào ví khách?"))return;b.disabled=true;try{await api("/api/approve-topup",{method:"POST",body:JSON.stringify({id:b.dataset.id})});toast("Đã cộng ví thành công.");await load();}catch(err){toast(err.message);b.disabled=false;}});
+$("loginBtn").onclick=async()=>{try{await signInWithPopup(auth,provider);}catch(e){$("status").textContent=e.message;}};
+$("reload").onclick=load;$("logout").onclick=()=>signOut(auth);
+onAuthStateChanged(auth,user=>{if(user){$("status").textContent="Đã đăng nhập: "+(user.email||"");load();}else{$("login").classList.remove("hidden");$("dashboard").classList.add("hidden");$("reload").classList.add("hidden");$("logout").classList.add("hidden");}});
+</script></body></html>
