@@ -57,7 +57,7 @@ function parseModelReply(raw: string) {
 
 
 function normalizeText(value: string) {
-  return value.toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").replace(/đ/g, "d");
+  return value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d");
 }
 
 function localCatalogAnswer(message: string) {
@@ -74,7 +74,7 @@ function localCatalogAnswer(message: string) {
   let category: string | undefined;
   for (const [term, id] of Object.entries(categoryIds)) if (q.includes(term)) { category = id; break; }
 
-  const budget = q.match(/(?:duoi|toi da|<=?)\\s*(\\d+)\\s*(k|nghin|ngan|tr|trieu)?/);
+  const budget = q.match(/(?:duoi|toi da|<=?)\s*(\d+)\s*(k|nghin|ngan|tr|trieu)?/);
   let maxPrice: number | undefined;
   if (budget) {
     const n = Number(budget[1]);
@@ -102,7 +102,7 @@ function localCatalogAnswer(message: string) {
     const selected = results.slice(0, 3);
     const lines = selected.map((s) => `• ${s.name}: ${s.price.toLocaleString("vi-VN")}đ`);
     return {
-      reply: (maxPrice !== undefined ? `Các dịch vụ trong ngân sách ${maxPrice.toLocaleString("vi-VN")}đ:\\n` : "Mình tìm thấy dịch vụ phù hợp:\\n") + lines.join("\\n") + (results.length > 3 ? "\\nMình hiển thị 3 lựa chọn phù hợp nhất bên dưới." : ""),
+      reply: (maxPrice !== undefined ? `Các dịch vụ trong ngân sách ${maxPrice.toLocaleString("vi-VN")}đ:\n` : "Mình tìm thấy dịch vụ phù hợp:\n") + lines.join("\n") + (results.length > 3 ? "\nMình hiển thị 3 lựa chọn phù hợp nhất bên dưới." : ""),
       serviceIds: selected.map((s) => s.id),
     };
   }
