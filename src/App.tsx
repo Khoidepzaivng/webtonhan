@@ -87,8 +87,8 @@ export default function App() {
       const [acc, dons] = await Promise.all([getAccount(), listDonations()]);
       setAccount(acc); setDonations(dons); setAccountErr("");
       if (acc.accountCode) setAccountCode(acc.accountCode);
-    } catch {
-      setAccountErr("Chưa tải được dữ liệu tài khoản. Thử lại nhé.");
+    } catch (error: any) {
+      setAccountErr(error?.message || "Chưa tải được dữ liệu tài khoản. Thử lại nhé.");
     }
   };
 
@@ -115,36 +115,55 @@ export default function App() {
     }
     const user = credential.user;
     const clean = (user.displayName || user.email?.split("@")[0] || name).trim();
-    const info = await ensureAccount(clean, method);
-    setDisplayName(info.displayName || clean || "bạn");
-    setAccountCode(info.code || "");
+
+    // Authentication has succeeded at this point. Do not send the customer back
+    // to the login screen just because the profile API/Firestore is temporarily down.
+    setDisplayName(clean || "bạn");
     setTab("home"); setPhase("shop"); window.scrollTo({ top: 0 });
+    try {
+      const info = await ensureAccount(clean, method);
+      setDisplayName(info.displayName || clean || "bạn");
+      setAccountCode(info.code || "");
+      setAccountErr("");
+    } catch (error: any) {
+      setAccountErr("Đăng nhập thành công nhưng chưa đồng bộ được hồ sơ: " + (error?.message || "Lỗi máy chủ."));
+    }
     await loadAccount();
   };
 
   const finishSplash = async () => {
+    // Wait for Firebase itself to restore its persisted session. A profile API
+    // failure must not be mistaken for an authentication failure.
     try {
-      // Wait until Firebase restores a persisted session before deciding whether to show login.
       await auth.authStateReady();
-      const user = auth.currentUser;
-      if (!user) {
-        setPhase("login");
-        window.scrollTo({ top: 0 });
-        return;
-      }
-      const clean = (user.displayName || user.email?.split("@")[0] || "bạn").trim();
-      const method = user.providerData.some((provider) => provider.providerId === "password") ? "email" : "google";
-      const info = await ensureAccount(clean, method);
-      setDisplayName(info.displayName || clean || "bạn");
-      setAccountCode(info.code || "");
-      setTab("home");
-      setPhase("shop");
-      window.scrollTo({ top: 0 });
-      await loadAccount();
     } catch {
       setPhase("login");
       window.scrollTo({ top: 0 });
+      return;
     }
+    const user = auth.currentUser;
+    if (!user) {
+      setPhase("login");
+      window.scrollTo({ top: 0 });
+      return;
+    }
+
+    const clean = (user.displayName || user.email?.split("@")[0] || "bạn").trim();
+    const method = user.providerData.some((provider) => provider.providerId === "password") ? "email" : "google";
+    setDisplayName(clean || "bạn");
+    setTab("home");
+    setPhase("shop");
+    window.scrollTo({ top: 0 });
+
+    try {
+      const info = await ensureAccount(clean, method);
+      setDisplayName(info.displayName || clean || "bạn");
+      setAccountCode(info.code || "");
+      setAccountErr("");
+    } catch (error: any) {
+      setAccountErr("Đã khôi phục đăng nhập nhưng chưa đồng bộ được hồ sơ: " + (error?.message || "Lỗi máy chủ."));
+    }
+    await loadAccount();
   };
 
   const filtered = SERVICES.filter((s) =>
