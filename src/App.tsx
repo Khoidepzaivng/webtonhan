@@ -191,21 +191,17 @@ export default function App() {
       <div className="mx-auto w-full max-w-3xl px-3 pb-32 sm:px-5">
         {/* ===== HERO ===== */}
         <header className="relative -mx-3 sm:-mx-5">
-          <img src={heroUrl} alt="Tờ Nhân Gear 5 Shop — thuyền trưởng tóc mây trắng, trăng tròn và đảo bay" className="h-52 w-full object-cover object-[center_30%] sm:h-72" />
+          <img src={heroUrl} alt="ROYAL GAMING — gaming services" className="h-52 w-full object-cover object-[center_30%] sm:h-72" />
           <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-[#0d0630]" />
           <div className="absolute inset-x-0 bottom-1 text-center px-3">
-            <p className="font-display text-[clamp(1.6rem,7vw,2.8rem)] font-extrabold leading-none tracking-wide drop-shadow-[0_3px_0_rgba(0,0,0,.7)]">
-              <span className="text-sky-200">BLOX</span> <span className="text-amber-400">FRUITS</span>
+            <p className="royal-wordmark font-display text-[clamp(2.2rem,10vw,4.4rem)] font-black leading-none tracking-[.08em]">
+              ROYAL <span>GAMING</span>
             </p>
-            <p className="font-display text-[clamp(1.9rem,9vw,3.4rem)] font-extrabold italic leading-none drop-shadow-[0_3px_0_rgba(0,0,0,.75)]">
-              <span className="mr-3 text-white">Tờ</span>
-              <span className="text-pink-400">Nhân</span>
+            <p className="mt-2 text-[10px] font-extrabold tracking-[.34em] text-amber-100 sm:text-xs">
+              PREMIUM GAME SERVICES
             </p>
-            <p className="mt-1 text-xs font-bold tracking-[.25em] text-violet-200 sm:text-sm">
-              — GEAR <span className="text-pink-400">5</span> SHOP —
-            </p>
-            <span className="mt-1.5 inline-block rounded-full bg-gradient-to-r from-sky-500 to-fuchsia-500 px-4 py-0.5 text-[11px] font-extrabold tracking-widest shadow-[0_0_16px_rgba(217,70,239,.7)]">
-              ✦ BLOX FRUITS ✦
+            <span className="mt-3 inline-flex rounded-full border border-amber-300/60 bg-black/45 px-4 py-1 text-[10px] font-bold tracking-[.2em] text-amber-100 backdrop-blur">
+              ✦ PLAY • LEVEL UP • DOMINATE ✦
             </span>
           </div>
         </header>
@@ -214,7 +210,7 @@ export default function App() {
         <section className="neon-card pop mt-2 p-3">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
             <div className="flex min-w-0 flex-1 items-center gap-3">
-              <img src={avatarUrl} alt="Ảnh đại diện Tờ Nhân" className="h-14 w-14 shrink-0 rounded-full border-2 border-fuchsia-400 object-cover shadow-[0_0_18px_rgba(255,46,166,.7)]" />
+              <img src={avatarUrl} alt="ROYAL GAMING" className="h-14 w-14 shrink-0 rounded-full border-2 border-fuchsia-400 object-cover shadow-[0_0_18px_rgba(255,46,166,.7)]" />
               <div className="min-w-0">
                 <p className="text-xs text-[var(--muted)]">Xin chào,</p>
                 <p className="font-display flex items-center gap-1.5 text-xl font-extrabold leading-tight">
@@ -316,7 +312,7 @@ export default function App() {
         <footer className="mt-5 pb-2 text-center text-xs text-[var(--muted)]">
           <p className="flex flex-wrap items-center justify-center gap-1.5">
             <ShieldCheck className="h-4 w-4 text-emerald-400" />
-            Shop uy tín được cộng đồng tin dùng <span aria-hidden>•</span> Tờ Nhân © 2025
+            Dịch vụ game chuyên nghiệp <span aria-hidden>•</span> ROYAL GAMING © 2026
           </p>
         </footer>
       </div>
@@ -368,7 +364,7 @@ function SplashView({ onDone }: { onDone: () => void }) {
 
   return (
     <main className="pop relative flex h-[100dvh] min-h-screen flex-col overflow-hidden bg-[#07031c]">
-      <h1 className="sr-only">Đang phát video giới thiệu Tờ Nhân Gear 5</h1>
+      <h1 className="sr-only">Đang phát video giới thiệu ROYAL GAMING</h1>
       <img src={loginBgUrl} alt="" aria-hidden
         className="absolute inset-0 h-full w-full scale-110 object-cover object-[center_top] opacity-40 blur-md" />
       <div className="absolute inset-0 bg-[#07031c]/45" />
@@ -381,7 +377,7 @@ function SplashView({ onDone }: { onDone: () => void }) {
         preload="auto"
         onEnded={onDone}
         onClick={() => videoRef.current?.play().catch(() => {})}
-        aria-label="Video giới thiệu Tờ Nhân Gear 5 Shop"
+        aria-label="Video giới thiệu ROYAL GAMING"
         className="absolute inset-0 z-10 block h-full w-full object-contain"
       />
       <div className="relative z-20 mt-auto bg-gradient-to-t from-[#07031c] via-[#07031c]/70 to-transparent px-3 pb-4 pt-10 sm:px-5">
@@ -421,24 +417,14 @@ function LoginView({ onEnter }: { onEnter: (name: string, method: "google" | "em
       <div className="relative mx-auto w-full max-w-xl px-3 pb-6 pt-3 sm:px-5">
         {/* Logo y như ảnh */}
         <div className="text-center drop-shadow-[0_3px_0_rgba(0,0,0,.75)]">
-          <p className="font-display flex items-center justify-center gap-2 text-[clamp(1.8rem,9vw,2.8rem)] font-extrabold leading-none tracking-wide">
-            <span className="text-sky-100">BLOX</span>
-            <span className="flex h-[.85em] w-[.85em] rotate-6 items-center justify-center rounded-[.22em] bg-sky-500 shadow-[0_0_18px_rgba(56,189,248,.8)]">
-              <Box className="h-[.55em] w-[.55em] text-white" />
-            </span>
+          <p className="royal-wordmark font-display text-[clamp(2.1rem,10vw,4rem)] font-black leading-none tracking-[.08em]">
+            ROYAL <span>GAMING</span>
           </p>
-          <p className="font-display bg-gradient-to-r from-amber-500 via-orange-400 to-amber-400 bg-clip-text text-[clamp(1.8rem,9vw,2.8rem)] font-extrabold leading-none tracking-wide text-transparent">
-            FRUITS
+          <p className="mt-3 text-xs font-extrabold tracking-[.34em] text-amber-100 sm:text-sm">
+            PREMIUM GAME SERVICES
           </p>
-          <p className="font-display text-[clamp(2rem,10vw,3.1rem)] font-extrabold italic leading-tight">
-            <span className="text-white">Tờ</span>
-            <span className="bg-gradient-to-r from-amber-500 via-orange-400 to-pink-500 bg-clip-text text-transparent">Nhân</span>
-          </p>
-          <p className="text-sm font-bold tracking-[.35em] text-white sm:text-base">
-            — GEAR <span className="text-pink-400">5</span> SHOP —
-          </p>
-          <span className="mt-2 inline-block rounded-full bg-gradient-to-r from-sky-500 to-fuchsia-500 px-6 py-1 text-sm font-extrabold tracking-widest shadow-[0_0_18px_rgba(217,70,239,.7)]">
-            ✦ BLOX FRUITS ✦
+          <span className="mt-3 inline-flex rounded-full border border-amber-300/60 bg-black/35 px-5 py-1.5 text-[11px] font-bold tracking-[.2em] text-amber-100">
+            ✦ YOUR GAME. YOUR KINGDOM. ✦
           </span>
           <p className="mt-2.5 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-sm font-bold text-white sm:text-base">
             <ShieldCheck className="h-5 w-5 text-sky-300" /> Uy Tín <span aria-hidden>•</span> Nhanh Chóng <span aria-hidden>•</span> An Toàn
@@ -453,7 +439,7 @@ function LoginView({ onEnter }: { onEnter: (name: string, method: "google" | "em
             <span className="bg-gradient-to-r from-violet-300 via-pink-400 to-amber-400 bg-clip-text text-transparent">Trở Lại!</span>
           </h1>
           <p className="mt-1 text-center text-sm text-violet-100 sm:text-base">
-            Đăng nhập để vào shop Tờ Nhân - Gear 5 Shop
+            Đăng nhập để khám phá ROYAL GAMING
           </p>
 
           {/* 2 phương thức đăng nhập: Google + Email */}
@@ -885,7 +871,7 @@ function HomeView(p: {
         </span>
         <span className="min-w-0 flex-1">
           <span className="font-display block text-lg font-extrabold">Donate ủng hộ shop</span>
-          <span className="text-xs text-[var(--muted)]">Tiếp sức cho Tờ Nhân cày cuốc mỗi ngày</span>
+          <span className="text-xs text-[var(--muted)]">Ủng hộ đội ngũ ROYAL GAMING</span>
         </span>
         <ChevronRight className="h-6 w-6 shrink-0 text-fuchsia-300" />
       </button>
@@ -1187,7 +1173,7 @@ function CartView(p: {
       )}
 
       <button type="button" onClick={() => p.go("home")} className="neon-card mt-4 flex w-full items-center gap-3 p-3 text-left">
-        <img src={avatarUrl} alt="Tờ Nhân" className="h-12 w-12 rounded-xl border border-fuchsia-400/70 object-cover" />
+        <img src={avatarUrl} alt="ROYAL GAMING" className="h-12 w-12 rounded-xl border border-fuchsia-400/70 object-cover" />
         <span className="min-w-0 flex-1">
           <span className="font-display block text-base font-extrabold">Tiếp tục mua sắm</span>
           <span className="text-xs text-[var(--muted)]">Khám phá thêm dịch vụ hot</span>
@@ -1229,7 +1215,7 @@ function SupportView({ onSent }: { onSent: () => void }) {
 
   const channels = [
     { id: "zalo", name: "Zalo Hỗ Trợ", sub: "Chat nhanh 24/7", badge: "Z", cls: "from-sky-500 to-blue-600", note: "Nhắn Zalo qua số " + HOTLINE + " — shop phản hồi nhanh nhất ở đây." },
-    { id: "fb", name: "Facebook", sub: "Tờ Nhân - Gear 5 Shop", badge: "f", cls: "from-blue-600 to-blue-800", note: "Tìm fanpage “Tờ Nhân - Gear 5 Shop” trên Facebook để nhắn cho shop." },
+    { id: "fb", name: "Facebook", sub: "ROYAL GAMING", badge: "f", cls: "from-blue-600 to-blue-800", note: "Tìm fanpage “Tờ Nhân - Gear 5 Shop” trên Facebook để nhắn cho shop." },
     { id: "discord", name: "Discord", sub: "Cộng đồng Blox Fruits", badge: "◉", cls: "from-indigo-500 to-violet-700", note: "Vào cộng đồng Discord Blox Fruits của shop để hỏi đáp cùng anh em." },
     { id: "hotline", name: "Hotline", sub: HOTLINE, badge: "☎", cls: "from-emerald-500 to-green-700", note: "Gọi trực tiếp " + HOTLINE + " khi cần gấp." },
   ];
@@ -1390,7 +1376,7 @@ function DonateView({ donations, onDonated }: { donations: Donation[]; onDonated
           <h2 className="font-display flex items-center gap-2 text-3xl font-extrabold">
             <Heart className="h-8 w-8 text-pink-500" /> Donate <span className="title-grad">ủng hộ shop</span>
           </h2>
-          <p className="text-sm text-violet-100">Mỗi lượt Donate là thêm động lực cho Tờ Nhân cày cuốc phục vụ anh em.</p>
+          <p className="text-sm text-violet-100">Mỗi lượt Donate giúp ROYAL GAMING duy trì và nâng cấp dịch vụ.</p>
         </div>
       </section>
 
@@ -1504,7 +1490,7 @@ function AccountView(p: {
     { id: "profile", icon: User, t: "Thông tin cá nhân", s: "Tên, email, số điện thoại", c: "from-sky-500 to-blue-700", badge: "✓ Đã xác thực" },
     { id: "orders", icon: ShoppingCart, t: acc?.isOwner ? "Đơn hàng của shop" : "Đơn hàng của tôi", s: "Theo dõi trạng thái đơn hàng", c: "from-fuchsia-500 to-pink-700", badge: shownOrders.length ? String(shownOrders.length) : "" },
     { id: "topup", icon: Wallet, t: acc?.isOwner ? "Nạp tiền của khách" : "Ví & lịch sử nạp tiền", s: "Số dư ví: " + fmt(acc?.balance ?? 0), c: "from-amber-500 to-yellow-600", badge: acc?.topups.some((t) => t.status !== "da-nap") ? String(acc.topups.filter((t) => t.status !== "da-nap").length) : "" },
-    { id: "donate", icon: Gift, t: "Donate ủng hộ shop", s: "Tiếp sức cho Tờ Nhân", c: "from-amber-500 to-orange-600", badge: "" },
+    { id: "donate", icon: Gift, t: "Donate ủng hộ shop", s: "Ủng hộ ROYAL GAMING", c: "from-amber-500 to-orange-600", badge: "" },
     { id: "history", icon: History, t: "Lịch sử giao dịch", s: "Xem các giao dịch gần đây", c: "from-emerald-500 to-green-700", badge: "" },
     { id: "support", icon: MessageCircle, t: "Yêu cầu hỗ trợ", s: "Các yêu cầu bạn đã gửi", c: "from-orange-500 to-red-600", badge: acc?.tickets.length ? String(acc.tickets.length) : "" },
     { id: "settings", icon: Settings, t: "Cài đặt tài khoản", s: "Thông báo, bảo mật", c: "from-violet-500 to-purple-700", badge: "" },
@@ -1670,7 +1656,7 @@ function AccountView(p: {
 
             {panel === r.id && r.id === "profile" && (
               <div className="neon-card pop mt-2 p-4 text-sm leading-relaxed">
-                <p><strong>Shop:</strong> Tờ Nhân — Gear 5 Shop (Blox Fruits)</p>
+                <p><strong>Shop:</strong> ROYAL GAMING — Gaming Services</p>
                 <p className="mt-1"><strong>Hotline / Zalo:</strong> {HOTLINE}</p>
                 <p className="mt-1"><strong>Facebook:</strong> Tờ Nhân - Gear 5 Shop</p>
                 <p className="mt-1 text-[var(--muted)]">Khi đặt đơn, nhớ nhập đúng ID tài khoản Roblox để shop cày đúng acc.</p>
@@ -1830,7 +1816,7 @@ function AccountView(p: {
 
       <p className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--muted)]">
         <span className="flex items-center gap-1.5"><ShieldCheck className="h-4 w-4 text-sky-400" /> Phiên bản · 1.0.5</span>
-        <span>Tờ Nhân © 2025</span>
+        <span>ROYAL GAMING © 2026</span>
       </p>
     </main>
   );
@@ -1919,7 +1905,7 @@ function ShopAIChat({ onAddToCart, onBuyNow }: {
           <header className="flex items-center gap-3 border-b border-violet-500/50 bg-gradient-to-r from-violet-900 to-fuchsia-900 p-3">
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/10"><Sparkles className="h-5 w-5 text-amber-300" /></span>
             <div className="min-w-0 flex-1">
-              <p className="font-display font-extrabold text-white">Trợ lý AI Tờ Nhân</p>
+              <p className="font-display font-extrabold text-white">Trợ lý AI ROYAL GAMING</p>
               <p className="text-[11px] text-emerald-200">Tra giá thật · Gợi ý dịch vụ · Thêm giỏ nhanh</p>
             </div>
             <button type="button" aria-label="Làm mới cuộc trò chuyện" title="Làm mới cuộc trò chuyện" onClick={() => { setMessages([]); setError(""); }} className="rounded-lg px-2 py-2 text-xs text-violet-100 hover:bg-white/10">Làm mới</button>
