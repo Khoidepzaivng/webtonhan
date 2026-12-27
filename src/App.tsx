@@ -742,8 +742,8 @@ function ReceiptAICheck({ topups, onUpdated }: { topups: Topup[]; onUpdated: (t:
   const analyze = async () => {
     if (!target) { setResult("Bạn cần tạo hoặc chọn yêu cầu nạp tiền trước."); return; }
     if (!file) { setResult("Hãy chọn ảnh biên lai chuyển khoản."); return; }
-    if (!/^image\/(png|jpeg|webp)$/.test(file.type) || file.size > 5 * 1024 * 1024) {
-      setResult("Chỉ nhận ảnh PNG, JPG hoặc WEBP tối đa 5 MB."); return;
+    if (!/^image\/(png|jpeg|webp)$/.test(file.type) || file.size > 3 * 1024 * 1024) {
+      setResult("Chỉ nhận ảnh PNG, JPG hoặc WEBP tối đa 3 MB."); return;
     }
     setBusy(true); setResult("Đang gửi ảnh để NVIDIA AI phân tích...");
     try {
@@ -752,14 +752,15 @@ function ReceiptAICheck({ topups, onUpdated }: { topups: Topup[]; onUpdated: (t:
         reader.readAsDataURL(file);
       });
       const r = await analyzeTopupReceipt(target, dataUrl);
-      setResult(r.analysis + "\n\nKết luận: " + r.verdict + ". " + (r.note || ""));
+      setResult(r.analysis + "\n\nKết luận: " + r.verdict.toUpperCase() + ". " + (r.note || ""));
+      if (r.imageDeleted) { setFile(null); setPreview(""); }
       onUpdated(topups.find(t=>t.id===target)!);
     } catch(e:any) { setResult(e?.message || "Không thể phân tích ảnh."); }
     finally { setBusy(false); }
   };
   return <section className="neon-card mt-4 p-4">
-    <div className="flex items-center gap-2"><ShieldCheck className="h-6 w-6 text-cyan-300"/><h3 className="font-display text-xl font-extrabold">AI kiểm tra nạp tiền</h3></div>
-    <p className="mt-1 text-xs text-violet-200">Tải ảnh biên lai lên để NVIDIA AI đọc nội dung, đối chiếu mã yêu cầu và số tiền. AI chỉ đọc và đối chiếu thông tin trên ảnh; ảnh không chứng minh tiền đã vào ngân hàng. Admin phải xác minh giao dịch thực nhận trước khi cộng ví.</p>
+    <div className="flex items-center gap-2"><ShieldCheck className="h-6 w-6 text-cyan-300"/><h3 className="font-display text-xl font-extrabold">AI kiểm tra biên lai chuyển khoản</h3></div>
+    <p className="mt-1 text-xs text-violet-200">Tải ảnh biên lai lên để AI đối chiếu số tiền và mã yêu cầu. Nếu AI thấy thông tin khớp, ảnh sẽ tự động bị xóa; nếu không khớp hoặc chưa đủ căn cứ, ảnh được lưu riêng tư để Admin mở xem và xóa. AI không thể chứng minh ảnh là thật hoặc tiền đã vào ngân hàng; Admin vẫn phải tự kiểm tra giao dịch thực nhận trước khi cộng ví.</p>
     <label className="mt-3 block text-sm font-semibold">Yêu cầu nạp cần kiểm tra
       <select value={target} onChange={e=>setTarget(e.target.value)} className="mt-1 w-full rounded-xl border border-violet-500/70 bg-[#100832] px-3 py-3 text-white">
         <option value="">Chọn yêu cầu nạp</option>
@@ -768,7 +769,7 @@ function ReceiptAICheck({ topups, onUpdated }: { topups: Topup[]; onUpdated: (t:
     </label>
     <label className="mt-3 block rounded-xl border border-dashed border-cyan-400/70 bg-black/30 p-4 text-center text-sm">
       <span className="block font-bold text-cyan-200">Chọn ảnh chuyển khoản</span>
-      <span className="mt-1 block text-xs text-violet-200">PNG / JPG / WEBP · tối đa 5 MB</span>
+      <span className="mt-1 block text-xs text-violet-200">PNG / JPG / WEBP · tối đa 3 MB</span>
       <input className="mt-3 block w-full text-xs" type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>{const f=e.target.files?.[0]||null;setFile(f);setPreview(f?URL.createObjectURL(f):"");setResult("");}} />
     </label>
     {preview && <img src={preview} alt="Ảnh biên lai đã chọn" className="mt-3 max-h-64 w-full rounded-xl border border-violet-500/50 object-contain"/>}

@@ -34,4 +34,4 @@ export const createDonation = (data: {name:string;amount:number;message:string})
 export const approveTopup = (id: string, action: 'approve' | 'reject' = 'approve') => request<{id:string}>('/api/approve-topup', {id, action});
 
 export const analyzeTopupReceipt = (topupId: string, imageData: string) =>
-  request<{analysis:string;verdict:"match"|"mismatch"|"uncertain";note:string}>('/api/verify-topup-image', {topupId,imageData});
+  request<{analysis:string;verdict:"match"|"mismatch"|"uncertain";note:string;imageSaved:boolean;imageDeleted:boolean}>('/api/verify-topup-image', {topupId,imageData});
