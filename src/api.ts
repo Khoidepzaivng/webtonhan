@@ -12,8 +12,14 @@ async function request<T>(path: string, body?: unknown): Promise<T> {
   if (!user) throw new Error('Bạn cần đăng nhập để sử dụng chức năng này.');
   const token = await user.getIdToken();
   const response = await fetch(path, { method: body === undefined ? 'GET' : 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: body === undefined ? undefined : JSON.stringify(body) });
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.error || 'Yêu cầu không thành công.');
+  const data = await response.json().catch(() => null);
+  if (!response.ok) {
+    const message = data && typeof data.error === 'string'
+      ? data.error
+      : `Máy chủ trả lỗi HTTP ${response.status}. Kiểm tra API trên Vercel.`;
+    throw new Error(message);
+  }
+  if (data === null) throw new Error('Máy chủ trả về dữ liệu không hợp lệ. Kiểm tra API trên Vercel.');
   return data as T;
 }
 
