@@ -7,7 +7,7 @@ import {
   Wallet, ArrowRight, Box, EyeOff, LogOut, Mail, Copy,
 } from "lucide-react";
 import { auth, googleProvider } from "./firebase";
-import { SHOP_SERVICES, type ShopCategory, type ShopService } from "./catalog";
+import { SHOP_SERVICES, type ShopCategory, type ShopService } from "../shared/catalog.js";
 import { signInWithPopup, signInWithEmailAndPassword, sendPasswordResetEmail, signOut, setPersistence, browserLocalPersistence, browserSessionPersistence } from "firebase/auth";
 import { ensureAccount, getAccount, listDonations, createTopup, createOrder, createSupport, createDonation, approveTopup, type AccountData, type Donation, type Order, type Topup } from "./api";
 import "./index.css";
