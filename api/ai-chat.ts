@@ -74,10 +74,10 @@ function localCatalogAnswer(message: string) {
   let category: string | undefined;
   for (const [term, id] of Object.entries(categoryIds)) if (q.includes(term)) { category = id; break; }
 
-  const budget = q.match(/(?:duoi|toi da|<=?)\s*(\d+)\s*(k|nghin|ngan|tr|trieu)?/);
+  const budget = q.match(/(?:duoi|toi da|<=?)\s*([\d.,]+)\s*(k|nghin|ngan|tr|trieu)?/);
   let maxPrice: number | undefined;
   if (budget) {
-    const n = Number(budget[1]);
+    const n = Number(budget[1].replace(/[.,]/g, ""));
     maxPrice = budget[2] === "tr" || budget[2] === "trieu" ? n * 1000000 : budget[2] ? n * 1000 : n;
   }
 
@@ -94,7 +94,11 @@ function localCatalogAnswer(message: string) {
   });
   let results = matched;
   if (category) results = results.length ? results.filter((s) => s.cat === category) : SHOP_SERVICES.filter((s) => s.cat === category);
-  if (maxPrice !== undefined) results = results.filter((s) => s.price <= maxPrice!);
+  if (maxPrice !== undefined) {
+    results = results.length
+      ? results.filter((s) => s.price <= maxPrice!)
+      : SHOP_SERVICES.filter((s) => s.price <= maxPrice!);
+  }
   if (!results.length && /gia|bao nhieu|bang gia|dich vu nao/.test(q)) {
     return { reply: "Bạn muốn xem giá dịch vụ nào? Hãy ghi tên dịch vụ (ví dụ CDK, Full Gear, Beli 30M) hoặc mức ngân sách để mình lọc đúng bảng giá nhé.", serviceIds: [] as string[] };
   }
