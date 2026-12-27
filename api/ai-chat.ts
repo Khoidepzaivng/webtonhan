@@ -68,7 +68,7 @@ function localCatalogAnswer(message: string) {
   }
 
   const categoryIds: Record<string, string> = {
-    kiem: "kiem", kiem: "kiem", "vat pham": "kiem", "cay tien": "tien", beli: "tien",
+    kiem: "kiem", "vat pham": "kiem", "cay tien": "tien", beli: "tien",
     raid: "sea", "sea event": "sea", "toc v4": "cap", "cay cap": "cap", gear: "cap",
   };
   let category: string | undefined;
