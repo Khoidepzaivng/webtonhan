@@ -1423,6 +1423,7 @@ function AccountView(p: {
   onLogout: () => void;
 }) {
   const [panel, setPanel] = useState<string | null>("orders");
+  const [adminOpen, setAdminOpen] = useState(true);
   const [twoFa, setTwoFa] = useState(true);
   const [approving, setApproving] = useState<string | null>(null);
   const [approveMsg, setApproveMsg] = useState("");
@@ -1536,6 +1537,53 @@ function AccountView(p: {
           </div>
         ))}
       </section>
+
+
+      {acc?.isOwner && (
+        <section className="neon-card pop mt-4 overflow-hidden border border-amber-400/60">
+          <button type="button" onClick={() => setAdminOpen((v) => !v)} aria-expanded={adminOpen}
+            className="flex w-full items-center gap-3 bg-gradient-to-r from-amber-500/20 via-orange-500/10 to-fuchsia-500/20 p-4 text-left">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-amber-300/60 bg-amber-400/15 text-amber-300"><ShieldCheck className="h-7 w-7" /></span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-display text-lg font-extrabold text-amber-200">ADMIN CONTROL PANEL</span>
+              <span className="block text-xs text-violet-200">Quản lý shop · Chỉ chủ shop mới xem được</span>
+            </span>
+            <ChevronDown className={`h-5 w-5 text-amber-200 transition-transform ${adminOpen ? "rotate-180" : ""}`} />
+          </button>
+          {adminOpen && (
+            <div className="space-y-3 p-3">
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                {[
+                  { label: "Tổng đơn", value: acc.orders.length, color: "text-pink-300" },
+                  { label: "Chờ nạp", value: acc.topups.filter((t) => t.status !== "da-nap").length, color: "text-amber-300" },
+                  { label: "Yêu cầu hỗ trợ", value: acc.tickets.length, color: "text-sky-300" },
+                  { label: "Lượt donate", value: acc.donations.length, color: "text-emerald-300" },
+                ].map((item) => (
+                  <div key={item.label} className="rounded-xl border border-violet-500/40 bg-black/20 p-3 text-center">
+                    <p className={`font-display text-2xl font-extrabold ${item.color}`}>{item.value}</p>
+                    <p className="text-[11px] text-violet-200">{item.label}</p>
+                  </div>
+                ))}
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <button type="button" onClick={() => setPanel("orders")} className="rounded-xl border border-fuchsia-400/50 bg-fuchsia-500/10 p-3 text-left text-sm font-bold text-pink-200">
+                  <ShoppingCart className="mb-1 h-5 w-5" /> Quản lý đơn hàng
+                </button>
+                <button type="button" onClick={() => setPanel("topup")} className="rounded-xl border border-amber-400/50 bg-amber-500/10 p-3 text-left text-sm font-bold text-amber-200">
+                  <Wallet className="mb-1 h-5 w-5" /> Duyệt nạp tiền
+                </button>
+                <button type="button" onClick={() => setPanel("support")} className="rounded-xl border border-sky-400/50 bg-sky-500/10 p-3 text-left text-sm font-bold text-sky-200">
+                  <MessageCircle className="mb-1 h-5 w-5" /> Xem hỗ trợ
+                </button>
+                <button type="button" onClick={() => setPanel("history")} className="rounded-xl border border-emerald-400/50 bg-emerald-500/10 p-3 text-left text-sm font-bold text-emerald-200">
+                  <History className="mb-1 h-5 w-5" /> Lịch sử giao dịch
+                </button>
+              </div>
+              <p className="text-[11px] leading-relaxed text-violet-300">Dữ liệu được máy chủ lọc theo ADMIN_UID. Các thao tác cộng ví vẫn được API kiểm tra quyền admin.</p>
+            </div>
+          )}
+        </section>
+      )}
 
       <button type="button" onClick={() => p.go("donate")} className="neon-card relative mt-3 block w-full overflow-hidden text-left">
         <img src={ticketUrl} alt="Rương quà tích điểm" className="absolute inset-y-0 left-0 h-full w-1/3 object-cover" />
