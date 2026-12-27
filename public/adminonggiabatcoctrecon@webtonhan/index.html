@@ -37,7 +37,7 @@ nav{display:flex;gap:8px;flex-wrap:wrap;margin-top:20px}.tab.active{background:#
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-const app=initializeApp({apiKey:"AIzaSyBF7hyUT9Y_5DJYwXzN301h7-4GYhgpo8M",authDomain:"studio-8687424225-7e45d.firebaseapp.com",projectId:"studio-8687424225-7e45d",storageBucket:"studio-8687424225-7e45d.firebasestorage.app",messagingSenderId:"1020330441633",appId:"1:1020330441633:web:343942528fe0e7a559e9e0"});
+const app=initializeApp({apiKey:"AIzaSyBF7hyUT9Y_5DJYwXzN301h7-4GYhgpo8M",authDomain:"studio-8687424225-7e45d.firebaseapp.com",projectId:"studio-8687424225-7e45d",storageBucket:"studio-8687424225-7e45d.firebasestorage.app",messagingSenderId:"1020330441633",appId:"1:1020330441633:web:e8a114663bddbbde59e9e0"});
 const auth=getAuth(app),provider=new GoogleAuthProvider();
 const $=id=>document.getElementById(id);let data=null,currentTab="orders";
 const money=n=>Number(n||0).toLocaleString("vi-VN")+"đ";
