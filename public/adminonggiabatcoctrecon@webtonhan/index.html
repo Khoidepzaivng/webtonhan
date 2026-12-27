@@ -40,6 +40,10 @@ nav .tab.active{background:#243e52;border-color:rgba(115,224,193,.42);color:#9af
 #login{max-width:480px;margin:48px auto;padding:26px}#login h2{font-size:24px}
 #login label,#aiPanel label{display:block;font-size:12px;font-weight:750;color:#c2d0e4;margin-top:14px}
 input,textarea{font:inherit}
+#creditPanel input{display:block;width:100%;padding:12px 14px;margin:7px 0 12px;border-radius:11px;background:#0a1424;color:var(--text);border:1px solid #30445f}
+#creditPreview{border:1px solid #315d5b;background:rgba(49,93,91,.15);border-radius:13px;padding:14px;margin-top:14px}
+#creditPanel .credit-actions{display:flex;gap:10px;flex-wrap:wrap}#creditPanel .credit-actions button{flex:1 1 180px}
+
 #login input,#aiQuestion{display:block;width:100%;padding:13px 14px;margin:7px 0 12px;border-radius:11px;background:#0a1424!important;color:var(--text)!important;border:1px solid #30445f!important;transition:border-color .15s,box-shadow .15s}
 #login input:focus,#aiQuestion:focus{border-color:var(--accent)!important;box-shadow:0 0 0 3px rgba(115,224,193,.09)}
 #login .primary{width:100%;padding:12px 16px;margin-top:7px}
@@ -70,8 +74,25 @@ input,textarea{font:inherit}
 <div class="stat"><span class="muted">Lượt donate</span><strong id="donationsCount">0</strong></div>
 </div>
 <nav id="tabs">
-<button class="tab active" data-tab="orders">Đơn hàng</button><button class="tab" data-tab="topups">Nạp tiền</button><button class="tab" data-tab="tickets">Hỗ trợ</button><button class="tab" data-tab="donations">Donate</button><button class="tab" data-tab="ai">AI kép</button>
+<button class="tab active" data-tab="orders">Đơn hàng</button><button class="tab" data-tab="topups">Nạp tiền</button><button class="tab" data-tab="credit">Cộng ví theo mã TN</button><button class="tab" data-tab="tickets">Hỗ trợ</button><button class="tab" data-tab="donations">Donate</button><button class="tab" data-tab="ai">AI kép</button>
 </nav>
+<section class="panel hidden" id="creditPanel">
+  <h2>Cộng tiền vào ví bằng mã TN</h2>
+  <p class="muted">Nhập mã tài khoản khách cung cấp. Hệ thống sẽ tra đúng hồ sơ và hiển thị số dư trước khi cộng.</p>
+  <label for="creditTnCode">Mã tài khoản TN</label>
+  <input id="creditTnCode" placeholder="TN-123456" maxlength="9" autocomplete="off">
+  <div class="credit-actions"><button id="lookupCredit" class="primary">Kiểm tra tài khoản</button></div>
+  <div id="creditPreview" class="hidden">
+    <div class="itemhead"><b id="creditName">—</b><span class="tag" id="creditCodeLabel">TN-——</span></div>
+    <p class="muted">Số dư hiện tại: <strong class="price" id="creditBalance">0đ</strong></p>
+    <label for="creditAmount">Số tiền muốn cộng (VNĐ)</label>
+    <input id="creditAmount" type="number" min="1000" max="100000000" step="1000" placeholder="Ví dụ: 50000">
+    <label for="creditNote">Ghi chú giao dịch (không bắt buộc)</label>
+    <input id="creditNote" maxlength="160" placeholder="Ví dụ: Đã nhận chuyển khoản">
+    <div class="credit-actions"><button id="creditSubmit" class="primary">Xác nhận cộng tiền vào ví</button></div>
+  </div>
+  <p id="creditStatus" class="muted" aria-live="polite"></p>
+</section>
 <section class="panel" id="dataPanel"><div class="top"><h2 id="sectionTitle">Quản lý đơn hàng</h2><span class="muted" id="updated"></span></div><div id="content" class="list"></div></section>
 <section id="aiPanel" class="hidden">
   <div class="panel">
@@ -96,7 +117,7 @@ input,textarea{font:inherit}
 <div id="toast" class="notice hidden"></div>
 </main>
 <script type="module">
-const $=id=>document.getElementById(id);let data=null,currentTab="orders",authenticated=false;
+const $=id=>document.getElementById(id);let data=null,currentTab="orders",authenticated=false,creditTarget=null;
 const money=n=>Number(n||0).toLocaleString("vi-VN")+"đ";
 const date=s=>s?new Date(s).toLocaleString("vi-VN"):"";
 const safe=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -104,7 +125,7 @@ function toast(s){$("toast").textContent=s;$("toast").classList.remove("hidden")
 async function api(path,opts={}){const r=await fetch(path,{...opts,credentials:"same-origin",headers:{"Content-Type":"application/json",...(opts.headers||{})}});const j=await r.json().catch(()=>({}));if(!r.ok)throw Error(j.error||"Máy chủ trả lỗi "+r.status);return j;}
 async function load(){try{const d=await api("/api/account");if(!d.isOwner)throw Error("Phiên quản trị không hợp lệ.");data=d;authenticated=true;$("login").classList.add("hidden");$("dashboard").classList.remove("hidden");$("reload").classList.remove("hidden");$("logout").classList.remove("hidden");$("ordersCount").textContent=d.orders.length;$("pendingCount").textContent=d.topups.filter(x=>x.status!=="da-nap").length;$("ticketsCount").textContent=d.tickets.length;$("donationsCount").textContent=d.donations.length;$("updated").textContent="Cập nhật: "+new Date().toLocaleTimeString("vi-VN");render();}catch(e){toast(e.message);}}
 const titles={orders:"Quản lý đơn hàng",topups:"Duyệt yêu cầu nạp tiền",tickets:"Yêu cầu hỗ trợ",donations:"Lịch sử donate"};
-function render(){document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===currentTab));$("dataPanel").classList.toggle("hidden",currentTab==="ai");$("aiPanel").classList.toggle("hidden",currentTab!=="ai");if(currentTab==="ai")return;$("sectionTitle").textContent=titles[currentTab];const rows=data?.[currentTab]||[];if(!rows.length){$("content").innerHTML='<div class="empty">Chưa có dữ liệu.</div>';return;}
+function render(){document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===currentTab));$("dataPanel").classList.toggle("hidden",currentTab==="ai"||currentTab==="credit");$("aiPanel").classList.toggle("hidden",currentTab!=="ai");$("creditPanel").classList.toggle("hidden",currentTab!=="credit");if(currentTab==="ai"||currentTab==="credit")return;$("sectionTitle").textContent=titles[currentTab];const rows=data?.[currentTab]||[];if(!rows.length){$("content").innerHTML='<div class="empty">Chưa có dữ liệu.</div>';return;}
 $("content").innerHTML=rows.map(x=>{
 if(currentTab==="orders")return '<article class="item"><div class="itemhead"><b>'+safe(x.code||x.id)+'</b><span class="tag">'+safe(x.status||x.payment||"Mới")+'</span></div><p>'+safe(x.accountId||"")+' · '+safe(x.contact||"")+'</p><p>'+((x.items||[]).map(i=>safe(i.name)+" × "+safe(i.qty)).join("<br>"))+'</p><div class="itemhead"><span class="muted">'+date(x.createdAt)+'</span><span class="price">'+money(x.total)+'</span></div>'+(x.note?'<p class="muted">Ghi chú: '+safe(x.note)+'</p>':"")+'</article>';
 if(currentTab==="topups")return '<article class="item"><div class="itemhead"><b>'+safe(x.code||x.id)+'</b><span class="tag">'+(x.status==="da-nap"?"Đã cộng":"Đang chờ")+'</span></div><p>'+safe(x.name)+' · '+safe(x.contact)+'</p><div class="itemhead"><span class="muted">'+date(x.createdAt)+'</span><span class="price">'+money(x.amount)+'</span></div>'+(x.status!=="da-nap"?'<button class="primary approve" data-id="'+safe(x.id)+'">Đã nhận tiền · Cộng ví</button>':"")+'</article>';
@@ -118,6 +139,9 @@ $("loginBtn").onclick=async()=>{const btn=$("loginBtn");btn.disabled=true;try{aw
 function aiSnapshot(){const rows=(key)=>Array.isArray(data?.[key])?data[key]:[];const sum=(key,field)=>rows(key).reduce((n,x)=>n+Math.max(0,Number(x?.[field]||0)),0);const countStatus=(key)=>rows(key).reduce((o,x)=>{const k=String(x?.status||"khong-ro").slice(0,40);o[k]=(o[k]||0)+1;return o;},{});return {orders:{count:rows("orders").length,status:countStatus("orders"),totalVnd:sum("orders","total")},topups:{count:rows("topups").length,status:countStatus("topups"),totalVnd:sum("topups","amount"),pending:rows("topups").filter(x=>x?.status!=="da-nap").length},tickets:{count:rows("tickets").length},donations:{count:rows("donations").length,totalVnd:sum("donations","amount")},note:"Số liệu tổng hợp từ dữ liệu Admin đang tải; không bao gồm tên, email, số điện thoại hay thông tin đăng nhập khách hàng."};}
 async function runAdminAI(role){const question=$("aiQuestion").value.trim();if(!question){$("aiStatus").textContent="Hãy nhập yêu cầu trước.";return;}const buttons=[$("askAnalyst"),$("askAdvisor"),$("askCouncil")];buttons.forEach(b=>b.disabled=true);$("aiStatus").textContent="Đang xử lý...";try{const result=await api("/api/admin-ai",{method:"POST",body:JSON.stringify({role,message:question,snapshot:aiSnapshot()})});if(role==="analyst")$("aiAnalystOutput").textContent=result.answer||"Không có nội dung.";else if(role==="advisor")$("aiAdvisorOutput").textContent=result.answer||"Không có nội dung.";else{$("aiAnalystOutput").textContent=result.analysis||"Không có phân tích.";$("aiAdvisorOutput").textContent=result.advice||"Không có tư vấn.";$("aiCouncilOutput").textContent="AI 1 · PHÂN TÍCH\n"+(result.analysis||"") + "\n\nAI 2 · PHẢN BIỆN VÀ CỐ VẤN\n"+(result.advice||"");}$("aiStatus").textContent="Hoàn tất. AI chỉ đề xuất; chủ shop cần tự xác minh trước khi thao tác."; }catch(e){$("aiStatus").textContent=e.message; }finally{buttons.forEach(b=>b.disabled=false);}}
 $("askAnalyst").onclick=()=>runAdminAI("analyst");$("askAdvisor").onclick=()=>runAdminAI("advisor");$("askCouncil").onclick=()=>runAdminAI("council");
+$("lookupCredit").onclick=async()=>{const code=$("creditTnCode").value.trim().toUpperCase();$("creditStatus").textContent="Đang kiểm tra mã tài khoản...";$("creditPreview").classList.add("hidden");creditTarget=null;try{const r=await api("/api/admin-credit",{method:"POST",body:JSON.stringify({action:"lookup",tnCode:code})});creditTarget=r;$("creditName").textContent=r.displayName;$("creditCodeLabel").textContent=r.tnCode;$("creditBalance").textContent=money(r.balance);$("creditPreview").classList.remove("hidden");$("creditStatus").textContent="Đã tìm thấy tài khoản. Kiểm tra đúng mã trước khi cộng tiền.";}catch(e){$("creditStatus").textContent=e.message;}};
+$("creditTnCode").addEventListener("input",()=>{creditTarget=null;$("creditPreview").classList.add("hidden");});
+$("creditSubmit").onclick=async()=>{if(!creditTarget)return;const amount=Number($("creditAmount").value);if(!Number.isSafeInteger(amount)||amount<1000||amount>100000000){$("creditStatus").textContent="Nhập số tiền từ 1.000đ đến 100.000.000đ.";return;}const target=creditTarget;if(!confirm("Xác nhận cộng "+money(amount)+" vào ví "+target.tnCode+" ("+target.displayName+")? Thao tác này không thể tự hoàn tác."))return;const btn=$("creditSubmit");btn.disabled=true;$("creditStatus").textContent="Đang cập nhật số dư...";try{const requestId=crypto.randomUUID().replace(/-/g,"");const r=await api("/api/admin-credit",{method:"POST",body:JSON.stringify({action:"credit",tnCode:target.tnCode,amount,note:$("creditNote").value.trim(),requestId})});$("creditStatus").textContent="Đã cộng "+money(r.amount)+" thành công. Số dư mới: "+money(r.balance)+" · Mã giao dịch: "+r.transactionCode;$("creditAmount").value="";$("creditNote").value="";creditTarget={...target,balance:r.balance};$("creditBalance").textContent=money(r.balance);await load();currentTab="credit";render();}catch(e){$("creditStatus").textContent=e.message;}finally{btn.disabled=false;}};
 $("reload").onclick=load;$("logout").onclick=async()=>{await api("/api/admin-auth",{method:"DELETE"});authenticated=false;$("login").classList.remove("hidden");$("dashboard").classList.add("hidden");$("reload").classList.add("hidden");$("logout").classList.add("hidden");};
 (async()=>{try{const s=await api("/api/admin-auth");if(s.authenticated)await load();}catch{}})();
 </script></body></html>
