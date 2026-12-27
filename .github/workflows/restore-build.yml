@@ -1,38 +1,16 @@
-name: Restore app source and verify Vercel build
+name: Verify production build
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 jobs:
-  restore-build-commit:
+  build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout main
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
-          ref: main
-          token: ${{ secrets.GITHUB_TOKEN }}
-      - name: Restore source from uploaded project archive
-        run: |
-          test -f to-nhan-gear5-vercel-firebase.zip
-          mkdir -p "$RUNNER_TEMP/project"
-          unzip -oq to-nhan-gear5-vercel-firebase.zip -d "$RUNNER_TEMP/project"
-          test -f "$RUNNER_TEMP/project/shop-acc-game-main/src/main.tsx"
-          cp -a "$RUNNER_TEMP/project/shop-acc-game-main/." .
-      - name: Install dependencies
-        run: npm install --no-audit --no-fund
-      - name: Verify production build
-        run: npm run build
-      - name: Commit restored source
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
-          if git diff --cached --quiet; then
-            echo "No source changes to commit."
-          else
-            git commit -m "Restore Vite Firebase app and fix Vercel build setup"
-            git push origin HEAD:main
-          fi
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
