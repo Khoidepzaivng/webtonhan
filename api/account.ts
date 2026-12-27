@@ -1,51 +1,33 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { db, fail, isAdmin, requireUser } from './_lib/firebaseAdmin.js';
 import { hasAdminSession } from './_lib/adminSession.js';
-
-export default async function handler(req: VercelRequest, res: VercelResponse) {
-  try {
-    const adminSession = req.method === 'GET' && hasAdminSession(req);
-    const decoded = adminSession ? { uid: '__admin_panel__', email: 'admin', name: '관리자' } : await requireUser(req);
-    const store = db();
-    const userRef = store.collection('users').doc(decoded.uid);
-    if (req.method === 'POST') {
-      if (req.body?.action !== 'ensure') return res.status(400).json({ error: 'Yêu cầu không hợp lệ.' });
-      const snap = await userRef.get();
-      if (!snap.exists) {
-        let code = '';
-        for (let attempt = 0; attempt < 8; attempt++) {
-          const candidate = `TN-${String(Math.floor(100000 + Math.random() * 900000))}`;
-          const codeRef = store.collection('tnCodes').doc(candidate);
-          try {
-            await store.runTransaction(async tx => {
-              const existing = await tx.get(codeRef);
-              if (existing.exists) throw new Error('CODE_COLLISION');
-              tx.create(codeRef, { uid: decoded.uid, createdAt: new Date().toISOString() });
-              tx.create(userRef, { uid: decoded.uid, email: decoded.email || '', displayName: String(req.body.displayName || decoded.name || '').slice(0,80), tnCode: candidate, balance: 0, loginMethod: req.body.loginMethod === 'email' ? 'email' : 'google', createdAt: new Date().toISOString() });
-            });
-            code = candidate; break;
-          } catch (e: any) { if (e.message !== 'CODE_COLLISION') throw e; }
-        }
-        if (!code) throw new Error('Không tạo được mã TN, vui lòng thử lại.');
-      } else {
-        await userRef.set({ uid: decoded.uid, email: decoded.email || '', displayName: String(req.body.displayName || decoded.name || snap.data()?.displayName || '').slice(0,80), loginMethod: req.body.loginMethod === 'email' ? 'email' : 'google', updatedAt: new Date().toISOString() }, { merge: true });
+export default async function handler(req:VercelRequest,res:VercelResponse){
+  try{
+    const panelSession=hasAdminSession(req);
+    const user=panelSession ? {uid:'__admin_panel__'} : await requireUser(req);
+    if(!panelSession && !isAdmin(user.uid)) return res.status(403).json({error:'Chỉ tài khoản admin được duyệt nạp tiền.'});
+    if(req.method!=='POST') return res.status(405).json({error:'Method not allowed'});
+    const id=String(req.body?.id||''); if(!id) throw new Error('Thiếu mã yêu cầu nạp.');
+    const action=String(req.body?.action||''); if(!['approve','reject'].includes(action)) throw new Error('Thao tác không hợp lệ.');
+    const store=db(); const topupRef=store.collection('topups').doc(id); let result:any;
+    await store.runTransaction(async tx=>{
+      const topupSnap=await tx.get(topupRef); if(!topupSnap.exists) throw new Error('Không tìm thấy yêu cầu nạp tiền.');
+      const topup=topupSnap.data()!; if(topup.status!=='cho-xac-nhan') throw new Error('Yêu cầu này đã được xử lý hoặc không còn chờ xác nhận.');
+      const userRef=store.collection('users').doc(topup.uid);
+      if(action==='reject'){
+        const rejectedAt=new Date().toISOString();
+        tx.update(topupRef,{status:'tu-choi',rejectedAt,rejectedBy:user.uid});
+        tx.update(userRef.collection('topups').doc(id),{status:'tu-choi',rejectedAt,rejectedBy:user.uid});
+        result={id,amount:topup.amount,status:'tu-choi'};
+        return;
       }
-      const data = (await userRef.get()).data()!;
-      return res.status(200).json({ code: data.tnCode, displayName: data.displayName });
-    }
-    if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed' });
-    const profileSnap = adminSession ? null : await userRef.get();
-    if (!adminSession && !profileSnap?.exists) return res.status(404).json({ error: 'Chưa khởi tạo hồ sơ tài khoản.' });
-    const profile = profileSnap?.data() || {};
-    if (req.query.action === 'status' && !adminSession) {
-      return res.status(200).json({ balance: Number(profile.balance || 0), accountCode: String(profile.tnCode || '') });
-    }
-    const owner = adminSession || isAdmin(decoded.uid);
-    const collect = async (name: string) => {
-      const q = owner ? await store.collection(name).orderBy('createdAt','desc').limit(150).get() : await userRef.collection(name).orderBy('createdAt','desc').limit(100).get();
-      return q.docs.map(d => ({ id: d.id, ...d.data() }));
-    };
-    const [orders,tickets,donations,topups] = await Promise.all([collect('orders'),collect('tickets'),collect('donations'),collect('topups')]);
-    return res.status(200).json({ isOwner: owner, balance: Number(profile.balance || 0), accountCode: profile.tnCode || '', loginMethod: profile.loginMethod || 'admin', email: profile.email || '', orders, tickets, donations, topups });
-  } catch (e) { return fail(res, e, 401); }
+      const profile=await tx.get(userRef); if(!profile.exists) throw new Error('Không tìm thấy tài khoản nhận tiền.');
+      const balance=Number(profile.data()?.balance||0)+Number(topup.amount||0); tx.update(userRef,{balance,updatedAt:new Date().toISOString()});
+      const approvedAt=new Date().toISOString();
+      tx.update(topupRef,{status:'da-nap',approvedAt,approvedBy:user.uid});
+      tx.update(userRef.collection('topups').doc(id),{status:'da-nap',approvedAt,approvedBy:user.uid});
+      result={id,uid:topup.uid,amount:topup.amount,balance,status:'da-nap'};
+    });
+    return res.status(200).json(result);
+  }catch(e){return fail(res,e,400);}
 }
