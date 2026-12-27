@@ -1,8 +1,11 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { db, fail, isAdmin, requireUser } from './_lib/firebaseAdmin.js';
+import { hasAdminSession } from './_lib/adminSession.js';
 export default async function handler(req:VercelRequest,res:VercelResponse){
   try{
-    const user=await requireUser(req); if(!isAdmin(user.uid)) return res.status(403).json({error:'Chỉ tài khoản admin được duyệt nạp tiền.'});
+    const panelSession=hasAdminSession(req);
+    const user=panelSession ? {uid:'__admin_panel__'} : await requireUser(req);
+    if(!panelSession && !isAdmin(user.uid)) return res.status(403).json({error:'Chỉ tài khoản admin được duyệt nạp tiền.'});
     if(req.method!=='POST') return res.status(405).json({error:'Method not allowed'});
     const id=String(req.body?.id||''); if(!id) throw new Error('Thiếu mã yêu cầu nạp.');
     const store=db(); const topupRef=store.collection('topups').doc(id); let result:any;
