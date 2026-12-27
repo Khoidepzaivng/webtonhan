@@ -31,4 +31,4 @@ export const createTopup = (data: {name:string;contact:string;amount:number}) =>
 export const createOrder = (data: {accountId:string;contact:string;note:string;payWithWallet:boolean;items:OrderItem[]}) => request<Order>('/api/shop', {action:'order', ...data});
 export const createSupport = (data: {name:string;contact:string;message:string}) => request<Ticket>('/api/shop', {action:'support', ...data});
 export const createDonation = (data: {name:string;amount:number;message:string}) => request<Donation>('/api/shop', {action:'donation', ...data});
-export const approveTopup = (id: string) => request<{id:string}>('/api/approve-topup', {id});
+export const approveTopup = (id: string, action: 'approve' | 'reject' = 'approve') => request<{id:string}>('/api/approve-topup', {id, action});
