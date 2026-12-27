@@ -1,9 +1,11 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { db, fail, isAdmin, requireUser } from './_lib/firebaseAdmin.js';
+import { hasAdminSession } from './_lib/adminSession.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   try {
-    const decoded = await requireUser(req);
+    const adminSession = req.method === 'GET' && hasAdminSession(req);
+    const decoded = adminSession ? { uid: '__admin_panel__', email: 'admin', name: '관리자' } : await requireUser(req);
     const store = db();
     const userRef = store.collection('users').doc(decoded.uid);
     if (req.method === 'POST') {
@@ -32,15 +34,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(200).json({ code: data.tnCode, displayName: data.displayName });
     }
     if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed' });
-    const profileSnap = await userRef.get();
-    if (!profileSnap.exists) return res.status(404).json({ error: 'Chưa khởi tạo hồ sơ tài khoản.' });
-    const profile = profileSnap.data()!;
-    const owner = isAdmin(decoded.uid);
+    const profileSnap = adminSession ? null : await userRef.get();
+    if (!adminSession && !profileSnap?.exists) return res.status(404).json({ error: 'Chưa khởi tạo hồ sơ tài khoản.' });
+    const profile = profileSnap?.data() || {};
+    const owner = adminSession || isAdmin(decoded.uid);
     const collect = async (name: string) => {
       const q = owner ? await store.collection(name).orderBy('createdAt','desc').limit(150).get() : await userRef.collection(name).orderBy('createdAt','desc').limit(100).get();
       return q.docs.map(d => ({ id: d.id, ...d.data() }));
     };
     const [orders,tickets,donations,topups] = await Promise.all([collect('orders'),collect('tickets'),collect('donations'),collect('topups')]);
-    return res.status(200).json({ isOwner: owner, balance: Number(profile.balance || 0), accountCode: profile.tnCode, loginMethod: profile.loginMethod || '', email: profile.email || '', orders, tickets, donations, topups });
+    return res.status(200).json({ isOwner: owner, balance: Number(profile.balance || 0), accountCode: profile.tnCode || '', loginMethod: profile.loginMethod || 'admin', email: profile.email || '', orders, tickets, donations, topups });
   } catch (e) { return fail(res, e, 401); }
 }
