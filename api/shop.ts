@@ -1,5 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { db, fail, requireUser } from './_lib/firebaseAdmin.js';
+import { db, fail, requireUser } from './_lib/firebaseAdmin';
 
 const catalog: Record<string, {name:string;price:number}> = {
   'full-vo':{name:'Lấy Full Vỏ',price:150000}, 'good':{name:'Lấy Good',price:20000}, 'huyet-quy':{name:'Lấy Huyết Quỷ Thuật (ko tính tim)',price:10000},
