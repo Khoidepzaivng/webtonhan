@@ -74,7 +74,7 @@ input,textarea{font:inherit}
 <div class="stat"><span class="muted">Lượt donate</span><strong id="donationsCount">0</strong></div>
 </div>
 <nav id="tabs">
-<button class="tab active" data-tab="orders">Đơn hàng</button><button class="tab" data-tab="topups">Nạp tiền</button><button class="tab" data-tab="credit">Cộng ví theo mã TN</button><button class="tab" data-tab="tickets">Hỗ trợ</button><button class="tab" data-tab="donations">Donate</button><button class="tab" data-tab="ai">AI kép</button>
+<button class="tab active" data-tab="orders">Đơn hàng</button><button class="tab" data-tab="topups">Nạp tiền</button><button class="tab" data-tab="credit">Cộng ví theo mã TN</button><button class="tab" data-tab="users">Kiểm duyệt tài khoản</button><button class="tab" data-tab="tickets">Hỗ trợ</button><button class="tab" data-tab="donations">Donate</button><button class="tab" data-tab="ai">AI kép</button>
 </nav>
 <section class="panel hidden" id="creditPanel">
   <h2>Cộng tiền vào ví bằng mã TN</h2>
@@ -93,7 +93,17 @@ input,textarea{font:inherit}
   </div>
   <p id="creditStatus" class="muted" aria-live="polite"></p>
 </section>
-<section class="panel" id="dataPanel"><div class="top"><h2 id="sectionTitle">Quản lý đơn hàng</h2><span class="muted" id="updated"></span></div><div id="content" class="list"></div></section>
+<section class="panel hidden" id="usersPanel">
+<h2>Kiểm duyệt tài khoản</h2>
+<p class="muted">Tra cứu bằng mã TN, ghi rõ lý do và chọn thời hạn xử lý.</p>
+<label for="userTnCode">Mã tài khoản</label><input id="userTnCode" maxlength="9" placeholder="TN-123456">
+<button id="userLookup" class="primary">Tra cứu</button>
+<div id="userDetails" class="hidden">
+<div class="item"><b id="userDisplayName"></b><p id="userEmail" class="muted"></p><p id="userBanState" class="muted"></p></div>
+<label for="userBanDuration">Thời hạn</label><select id="userBanDuration"><option value="1d">1 ngày</option><option value="3d">3 ngày</option><option value="7d">7 ngày</option><option value="30d">30 ngày</option><option value="permanent">Vĩnh viễn</option></select>
+<label for="userBanReason">Lý do / bằng chứng đã xác minh</label><textarea id="userBanReason" rows="3" maxlength="300" placeholder="Ghi rõ lý do xử lý..."></textarea>
+<div class="top"><button id="userBanApply" class="primary">Khóa tài khoản</button><button id="userBanRemove">Mở khóa</button></div>
+</div><p id="userModStatus" class="muted" aria-live="polite"></p></section><section class="panel" id="dataPanel"><div class="top"><h2 id="sectionTitle">Quản lý đơn hàng</h2><span class="muted" id="updated"></span></div><div id="content" class="list"></div></section>
 <section id="aiPanel" class="hidden">
   <div class="panel">
     <h2>Phòng điều phối AI kép</h2>
@@ -117,7 +127,7 @@ input,textarea{font:inherit}
 <div id="toast" class="notice hidden"></div>
 </main>
 <script type="module">
-const $=id=>document.getElementById(id);let data=null,currentTab="orders",authenticated=false,creditTarget=null;
+const $=id=>document.getElementById(id);let data=null,currentTab="orders",authenticated=false,creditTarget=null,userTarget=null;
 const money=n=>Number(n||0).toLocaleString("vi-VN")+"đ";
 const date=s=>s?new Date(s).toLocaleString("vi-VN"):"";
 const safe=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -125,7 +135,7 @@ function toast(s){$("toast").textContent=s;$("toast").classList.remove("hidden")
 async function api(path,opts={}){const r=await fetch(path,{...opts,credentials:"same-origin",headers:{"Content-Type":"application/json",...(opts.headers||{})}});const j=await r.json().catch(()=>({}));if(!r.ok)throw Error(j.error||"Máy chủ trả lỗi "+r.status);return j;}
 async function load(){try{const d=await api("/api/account");if(!d.isOwner)throw Error("Phiên quản trị không hợp lệ.");data=d;authenticated=true;$("login").classList.add("hidden");$("dashboard").classList.remove("hidden");$("reload").classList.remove("hidden");$("logout").classList.remove("hidden");$("ordersCount").textContent=d.orders.length;$("pendingCount").textContent=d.topups.filter(x=>x.status!=="da-nap").length;$("ticketsCount").textContent=d.tickets.length;$("donationsCount").textContent=d.donations.length;$("updated").textContent="Cập nhật: "+new Date().toLocaleTimeString("vi-VN");render();}catch(e){toast(e.message);}}
 const titles={orders:"Quản lý đơn hàng",topups:"Duyệt yêu cầu nạp tiền",tickets:"Yêu cầu hỗ trợ",donations:"Lịch sử donate"};
-function render(){document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===currentTab));$("dataPanel").classList.toggle("hidden",currentTab==="ai"||currentTab==="credit");$("aiPanel").classList.toggle("hidden",currentTab!=="ai");$("creditPanel").classList.toggle("hidden",currentTab!=="credit");if(currentTab==="ai"||currentTab==="credit")return;$("sectionTitle").textContent=titles[currentTab];const rows=data?.[currentTab]||[];if(!rows.length){$("content").innerHTML='<div class="empty">Chưa có dữ liệu.</div>';return;}
+function render(){document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===currentTab));$("dataPanel").classList.toggle("hidden",currentTab==="ai"||currentTab==="credit"||currentTab==="users");$("aiPanel").classList.toggle("hidden",currentTab!=="ai");$("creditPanel").classList.toggle("hidden",currentTab!=="credit");$("usersPanel").classList.toggle("hidden",currentTab!=="users");if(currentTab==="ai"||currentTab==="credit"||currentTab==="users")return;$("sectionTitle").textContent=titles[currentTab];const rows=data?.[currentTab]||[];if(!rows.length){$("content").innerHTML='<div class="empty">Chưa có dữ liệu.</div>';return;}
 $("content").innerHTML=rows.map(x=>{
 if(currentTab==="orders")return '<article class="item"><div class="itemhead"><b>'+safe(x.code||x.id)+'</b><span class="tag">'+safe(x.status||x.payment||"Mới")+'</span></div><p>'+safe(x.accountId||"")+' · '+safe(x.contact||"")+'</p><p>'+((x.items||[]).map(i=>safe(i.name)+" × "+safe(i.qty)).join("<br>"))+'</p><div class="itemhead"><span class="muted">'+date(x.createdAt)+'</span><span class="price">'+money(x.total)+'</span></div>'+(x.note?'<p class="muted">Ghi chú: '+safe(x.note)+'</p>':"")+'</article>';
 if(currentTab==="topups")return '<article class="item"><div class="itemhead"><b>'+safe(x.code||x.id)+'</b><span class="tag">'+(x.status==="da-nap"?"Đã cộng":"Đang chờ")+'</span></div><p>'+safe(x.name)+' · '+safe(x.contact)+'</p><div class="itemhead"><span class="muted">'+date(x.createdAt)+'</span><span class="price">'+money(x.amount)+'</span></div>'+(x.status!=="da-nap"?'<button class="primary approve" data-id="'+safe(x.id)+'">Đã nhận tiền · Cộng ví</button>':"")+'</article>';
@@ -142,6 +152,10 @@ $("askAnalyst").onclick=()=>runAdminAI("analyst");$("askAdvisor").onclick=()=>ru
 $("lookupCredit").onclick=async()=>{const code=$("creditTnCode").value.trim().toUpperCase();$("creditStatus").textContent="Đang kiểm tra mã tài khoản...";$("creditPreview").classList.add("hidden");creditTarget=null;try{const r=await api("/api/admin-credit",{method:"POST",body:JSON.stringify({action:"lookup",tnCode:code})});creditTarget=r;$("creditName").textContent=r.displayName;$("creditCodeLabel").textContent=r.tnCode;$("creditBalance").textContent=money(r.balance);$("creditPreview").classList.remove("hidden");$("creditStatus").textContent="Đã tìm thấy tài khoản. Kiểm tra đúng mã trước khi cộng tiền.";}catch(e){$("creditStatus").textContent=e.message;}};
 $("creditTnCode").addEventListener("input",()=>{creditTarget=null;$("creditPreview").classList.add("hidden");});
 $("creditSubmit").onclick=async()=>{if(!creditTarget)return;const amount=Number($("creditAmount").value);if(!Number.isSafeInteger(amount)||amount<1000||amount>100000000){$("creditStatus").textContent="Nhập số tiền từ 1.000đ đến 100.000.000đ.";return;}const target=creditTarget;if(!confirm("Xác nhận cộng "+money(amount)+" vào ví "+target.tnCode+" ("+target.displayName+")? Thao tác này không thể tự hoàn tác."))return;const btn=$("creditSubmit");btn.disabled=true;$("creditStatus").textContent="Đang cập nhật số dư...";try{const requestId=crypto.randomUUID().replace(/-/g,"");const r=await api("/api/admin-credit",{method:"POST",body:JSON.stringify({action:"credit",tnCode:target.tnCode,amount,note:$("creditNote").value.trim(),requestId})});$("creditStatus").textContent="Đã cộng "+money(r.amount)+" thành công. Số dư mới: "+money(r.balance)+" · Mã giao dịch: "+r.transactionCode;$("creditAmount").value="";$("creditNote").value="";creditTarget={...target,balance:r.balance};$("creditBalance").textContent=money(r.balance);await load();currentTab="credit";render();}catch(e){$("creditStatus").textContent=e.message;}finally{btn.disabled=false;}};
+$("userLookup").onclick=async()=>{const tnCode=$("userTnCode").value.trim().toUpperCase();$("userModStatus").textContent="Đang tra cứu...";$("userDetails").classList.add("hidden");userTarget=null;try{const r=await api("/api/admin-moderation",{method:"POST",body:JSON.stringify({action:"lookup",tnCode})});userTarget=r;$("userDisplayName").textContent=r.displayName+" · "+r.tnCode;$("userEmail").textContent=r.email||"Không có email";$("userBanState").textContent=r.active?(r.banUntil?"Đang bị khóa đến "+date(r.banUntil):"Đang bị khóa vĩnh viễn"):"Tài khoản đang hoạt động";$("userDetails").classList.remove("hidden");$("userModStatus").textContent="Số dư ví: "+money(r.balance);}catch(e){$("userModStatus").textContent=e.message;}};
+$("userTnCode").addEventListener("input",()=>{userTarget=null;$("userDetails").classList.add("hidden");});
+$("userBanApply").onclick=async()=>{if(!userTarget)return;const reason=$("userBanReason").value.trim();if(reason.length<5){$("userModStatus").textContent="Hãy nhập lý do ít nhất 5 ký tự.";return;}const duration=$("userBanDuration").value;if(!confirm("Xác nhận khóa "+userTarget.tnCode+"? Người dùng sẽ nhận thông báo."))return;try{const r=await api("/api/admin-moderation",{method:"POST",body:JSON.stringify({action:"ban",tnCode:userTarget.tnCode,duration,reason,blockIp:false})});$("userModStatus").textContent="Đã áp dụng hạn chế tài khoản "+r.tnCode+".";await $("userLookup").click();}catch(e){$("userModStatus").textContent=e.message;}};
+$("userBanRemove").onclick=async()=>{if(!userTarget)return;if(!confirm("Mở khóa "+userTarget.tnCode+"?"))return;try{await api("/api/admin-moderation",{method:"POST",body:JSON.stringify({action:"unban",tnCode:userTarget.tnCode})});$("userModStatus").textContent="Đã mở khóa và gửi thông báo.";await $("userLookup").click();}catch(e){$("userModStatus").textContent=e.message;}};
 $("reload").onclick=load;$("logout").onclick=async()=>{await api("/api/admin-auth",{method:"DELETE"});authenticated=false;$("login").classList.remove("hidden");$("dashboard").classList.add("hidden");$("reload").classList.add("hidden");$("logout").classList.add("hidden");};
 (async()=>{try{const s=await api("/api/admin-auth");if(s.authenticated)await load();}catch{}})();
 </script></body></html>
