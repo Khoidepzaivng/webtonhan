@@ -73,6 +73,7 @@ export default function App() {
   const [account, setAccount] = useState<AccountData | null>(null);
   const [accountErr, setAccountErr] = useState("");
   const [donations, setDonations] = useState<Donation[]>([]);
+  const [accessBlocked, setAccessBlocked] = useState("");
 
   const cartItems = useMemo(
     () => Object.entries(cart).filter(([, q]) => q > 0).map(([id, qty]) => ({ svc: byId(id), qty })),
@@ -93,6 +94,26 @@ export default function App() {
   };
 
 
+  useEffect(() => {
+    if (phase !== "shop" || !auth.currentUser) return;
+    let alive = true;
+    const checkAccessAndWallet = async () => {
+      try {
+        const status = await getWalletStatus();
+        if (alive) setAccount((current) => current ? { ...current, balance: status.balance, accountCode: status.accountCode || current.accountCode } : current);
+      } catch (error: any) {
+        const message = String(error?.message || "");
+        if (alive && (/ACCOUNT_BLOCKED|bị tạm khóa|bị khóa vĩnh viễn|kết nối mạng này đang bị chặn/i.test(message))) {
+          setAccessBlocked(message);
+          setPhase("login");
+          await signOut(auth).catch(() => {});
+        }
+      }
+    };
+    const timer = window.setInterval(checkAccessAndWallet, 5000);
+    checkAccessAndWallet();
+    return () => { alive = false; window.clearInterval(timer); };
+  }, [phase]);
   const go = (t: Tab) => { setTab(t); window.scrollTo({ top: 0 }); };
   const addToCart = (id: string) => {
     setCart((c) => ({ ...c, [id]: (c[id] || 0) + 1 }));
@@ -182,6 +203,15 @@ export default function App() {
           "radial-gradient(900px 500px at 85% -5%,rgba(255,184,0,.22),transparent 60%),radial-gradient(800px 600px at -10% 20%,rgba(139,43,255,.4),transparent 60%),radial-gradient(700px 500px at 110% 70%,rgba(255,46,166,.25),transparent 60%),linear-gradient(180deg,#0d0630,#07031c 40%,#0a0430)",
       }}
     >
+      {accessBlocked && (
+        <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/85 p-4" role="alertdialog" aria-modal="true">
+          <section className="w-full max-w-md rounded-2xl border border-red-400/70 bg-[#10091f] p-5 text-white shadow-2xl">
+            <h2 className="text-xl font-extrabold text-red-300">Thông báo hạn chế truy cập</h2>
+            <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed">{accessBlocked}</p>
+            <button type="button" onClick={() => setAccessBlocked("")} className="mt-5 w-full rounded-xl bg-red-500 px-4 py-3 font-bold text-white">Đã hiểu</button>
+          </section>
+        </div>
+      )}
       {phase === "splash" ? (
         <SplashView onDone={finishSplash} />
       ) : phase === "login" ? (
