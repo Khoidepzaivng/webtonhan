@@ -1,17 +1,10 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { db, fail, requireUser } from './_lib/firebaseAdmin.js';
+import { SHOP_SERVICES } from '../shared/catalog.js';
 
-const catalog: Record<string, {name:string;price:number}> = {
-  'full-vo':{name:'Lấy Full Vỏ',price:150000}, 'good':{name:'Lấy Good',price:20000}, 'huyet-quy':{name:'Lấy Huyết Quỷ Thuật (ko tính tim)',price:10000},
-  'combat-v2':{name:'Combat V2',price:30000}, 'cdk':{name:'Song Kiếm (CDK) Full',price:30000}, 'tam-bao':{name:'Tam Bảo Kiếm Full',price:40000},
-  'yama':{name:'Yama / Tusita',price:10000}, 'luoi-hai':{name:'Lưỡi Hái / Gitar',price:15000}, 'mo-neo':{name:'Mỏ Neo / Dragon Stom / Dragon Huts',price:30000},
-  'beli-10':{name:'Beli 10M',price:5000}, 'beli-20':{name:'Beli 20M',price:10000}, 'beli-30':{name:'Beli 30M',price:15000}, 'beli-40':{name:'Beli 40M',price:20000},
-  'raid-thuong':{name:'Raid Thường',price:10000}, 'raid-mochi':{name:'Raid Mochi',price:20000}, 'loi-v2':{name:'Lôi V2',price:40000}, 'control-v2':{name:'Control V2',price:150000},
-  'keo-tym':{name:'Kéo Tym về Tiki / Hidra',price:20000}, 'gat-can':{name:'Gạt Cần',price:25000}, 'gear-123':{name:'Gear 1 / 2 / 3 (mỗi Gear)',price:15000},
-  'full-gear':{name:'Full Gear',price:100000}, 'toc-ca':{name:'Tộc Cá (Full)',price:50000}, 'nguoi-may':{name:'Người Máy (Full)',price:200000},
-  'lv1-max':{name:'Cày Lv 1 - Max',price:90000}, 'lv700-max':{name:'Cày Lv 700 - Max',price:50000}, 'lv1500-max':{name:'Cày Lv 1500 - Max',price:30000},
-  'lv1800-3000':{name:'Cày Lv 1800 - 3000',price:75000}, 'combo':{name:'COMBO: Lv Max + Sougutar + CDK + Gạt Cần + 1 Tộc V4',price:250000}
-};
+const catalog: Record<string, {name:string;price:number}> = Object.fromEntries(
+  SHOP_SERVICES.map(({ id, name, price }) => [id, { name, price }])
+);
 const stamp = () => new Date().toISOString();
 const shortCode = (prefix: string) => `${prefix}-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2,6).toUpperCase()}`;
 async function saveForUser(uid:string, collection:string, id:string, data:any) {
