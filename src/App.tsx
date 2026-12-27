@@ -122,6 +122,31 @@ export default function App() {
     await loadAccount();
   };
 
+  const finishSplash = async () => {
+    try {
+      // Wait until Firebase restores a persisted session before deciding whether to show login.
+      await auth.authStateReady();
+      const user = auth.currentUser;
+      if (!user) {
+        setPhase("login");
+        window.scrollTo({ top: 0 });
+        return;
+      }
+      const clean = (user.displayName || user.email?.split("@")[0] || "bạn").trim();
+      const method = user.providerData.some((provider) => provider.providerId === "password") ? "email" : "google";
+      const info = await ensureAccount(clean, method);
+      setDisplayName(info.displayName || clean || "bạn");
+      setAccountCode(info.code || "");
+      setTab("home");
+      setPhase("shop");
+      window.scrollTo({ top: 0 });
+      await loadAccount();
+    } catch {
+      setPhase("login");
+      window.scrollTo({ top: 0 });
+    }
+  };
+
   const filtered = SERVICES.filter((s) =>
     (catFilter === "all" || s.cat === catFilter) &&
     s.name.toLowerCase().includes(query.trim().toLowerCase()),
@@ -139,7 +164,7 @@ export default function App() {
       }}
     >
       {phase === "splash" ? (
-        <SplashView onDone={() => { setPhase("login"); window.scrollTo({ top: 0 }); }} />
+        <SplashView onDone={finishSplash} />
       ) : phase === "login" ? (
         <LoginView onEnter={enterShop} />
       ) : (
