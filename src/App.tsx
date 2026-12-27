@@ -7,7 +7,7 @@ import {
   Wallet, ArrowRight, Box, EyeOff, LogOut, Mail, Copy,
 } from "lucide-react";
 import { auth, googleProvider } from "./firebase";
-import { signInWithPopup, signInWithRedirect, getRedirectResult, signInWithEmailAndPassword, sendPasswordResetEmail, signOut, setPersistence, browserLocalPersistence, browserSessionPersistence } from "firebase/auth";
+import { signInWithPopup, signInWithEmailAndPassword, sendPasswordResetEmail, signOut, setPersistence, browserLocalPersistence, browserSessionPersistence } from "firebase/auth";
 import { ensureAccount, getAccount, listDonations, createTopup, createOrder, createSupport, createDonation, approveTopup, type AccountData, type Donation, type Order, type Topup } from "./api";
 import "./index.css";
 import heroUrl from "./assets/c08c1373c12dda61-image_dbcd84b204ac.webp";
@@ -132,49 +132,22 @@ export default function App() {
   const setQty = (id: string, qty: number) =>
     setCart((c) => { const n = { ...c }; if (qty <= 0) delete n[id]; else n[id] = qty; return n; });
 
-  const finishLogin = async (user: import("firebase/auth").User, method: "google" | "email", fallbackName = "") => {
-    const clean = (user.displayName || user.email?.split("@")[0] || fallbackName).trim();
+  const enterShop = async (name: string, method: "google" | "email", password = "", remember = true) => {
+    await setPersistence(auth, remember ? browserLocalPersistence : browserSessionPersistence);
+    let credential;
+    if (method === "google") {
+      googleProvider.setCustomParameters({ prompt: "select_account" });
+      credential = await signInWithPopup(auth, googleProvider);
+    } else {
+      credential = await signInWithEmailAndPassword(auth, name.trim(), password);
+    }
+    const user = credential.user;
+    const clean = (user.displayName || user.email?.split("@")[0] || name).trim();
     const info = await ensureAccount(clean, method);
     setDisplayName(info.displayName || clean || "bạn");
     setAccountCode(info.code || "");
     setTab("home"); setPhase("shop"); window.scrollTo({ top: 0 });
     await loadAccount();
-  };
-
-  // Nhận kết quả Google sau khi trình duyệt quay về từ signInWithRedirect.
-  useEffect(() => {
-    getRedirectResult(auth)
-      .then(async (result) => {
-        if (result?.user) await finishLogin(result.user, "google");
-      })
-      .catch((error: any) => {
-        console.error("Firebase redirect sign-in error:", error);
-        setNotice(error?.code === "auth/unauthorized-domain"
-          ? "Tên miền website chưa được cho phép trong Firebase Authentication."
-          : "Đăng nhập Google chưa hoàn tất. Vui lòng thử lại.");
-        setPhase("login");
-      });
-  }, []);
-
-  const enterShop = async (name: string, method: "google" | "email", password = "", remember = true) => {
-    await setPersistence(auth, remember ? browserLocalPersistence : browserSessionPersistence);
-    if (method === "google") {
-      googleProvider.setCustomParameters({ prompt: "select_account" });
-      try {
-        const credential = await signInWithPopup(auth, googleProvider);
-        await finishLogin(credential.user, "google", name);
-      } catch (error: any) {
-        // Popup bị trình duyệt chặn thì chuyển sang luồng redirect cùng tab.
-        if (error?.code === "auth/popup-blocked" || error?.code === "auth/operation-not-supported-in-this-environment") {
-          await signInWithRedirect(auth, googleProvider);
-          return;
-        }
-        throw error;
-      }
-      return;
-    }
-    const credential = await signInWithEmailAndPassword(auth, name.trim(), password);
-    await finishLogin(credential.user, "email", name);
   };
 
   const filtered = SERVICES.filter((s) =>
