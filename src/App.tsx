@@ -23,7 +23,6 @@ import googleArtUrl from "./assets/7fdc780a318894ee-image_2d0d0a29022d.webp";
 import emailArtUrl from "./assets/54871f662f6ed44e-image_48e74b18f03f.webp";
 import splashVideoUrl from "./assets/0ee3c740be575c6c-video3297810786334227244.mp4";
 const HOTLINE = "0355 123 456";
-const PAYMENT_QR_URL = "https://i.ibb.co/M5MgYzvJ/984793797-1659871908563302-1206608816605847885-n.webp";
 const fmt = (n: number) => n.toLocaleString("vi-VN") + "đ";
 const fmtDate = (iso: string) => {
   const d = new Date(iso);
@@ -625,11 +624,6 @@ function TopupView({ balance, topups, accountCode, displayName, onCreated }: {
               ? "Gửi mã này cho admin bên Zalo khi yêu cầu nạp tiền, admin sẽ cộng vào đúng tài khoản của bạn."
               : "Đăng nhập bằng Google hoặc Email để nhận mã TN riêng, rồi gửi mã đó cho admin bên Zalo khi nạp tiền."}
           </p>
-        </div>
-        <div className="mt-3 rounded-2xl border border-amber-400/60 bg-black/30 p-3 text-center">
-          <p className="font-display text-lg font-extrabold text-amber-300">Quét mã QR thanh toán</p>
-          <p className="mt-1 text-xs text-violet-100">Sử dụng đúng mã QR gốc của shop bên dưới.</p>
-          <img src={PAYMENT_QR_URL} alt="Mã QR thanh toán gốc của shop" loading="lazy" className="mx-auto mt-3 h-auto w-full max-w-sm rounded-xl bg-white p-2" />
         </div>
         <p className="font-display text-lg font-extrabold">Chọn số tiền nạp</p>
         <div className="mt-2.5 grid grid-cols-4 gap-2">
@@ -1381,12 +1375,6 @@ function DonateView({ donations, onDonated }: { donations: Donation[]; onDonated
           </h2>
           <p className="text-sm text-violet-100">Mỗi lượt Donate là thêm động lực cho Tờ Nhân cày cuốc phục vụ anh em.</p>
         </div>
-      </section>
-
-      <section className="neon-card mt-3 p-4 text-center">
-        <p className="font-display text-lg font-extrabold text-amber-300">Quét mã QR để Donate</p>
-        <p className="mt-1 text-xs text-violet-100">Đây là ảnh QR gốc do shop cung cấp.</p>
-        <img src={PAYMENT_QR_URL} alt="Mã QR Donate gốc của shop" loading="lazy" className="mx-auto mt-3 h-auto w-full max-w-sm rounded-xl bg-white p-2" />
       </section>
 
       <section className="neon-card mt-3 p-4">
