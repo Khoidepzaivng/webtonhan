@@ -55,6 +55,60 @@ function parseModelReply(raw: string) {
   }
 }
 
+
+function normalizeText(value: string) {
+  return value.toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").replace(/đ/g, "d");
+}
+
+function localCatalogAnswer(message: string) {
+  const q = normalizeText(message);
+  const greetings = /^(xin chao|chao|hello|hi|hey|alo|shop oi|ad oi)[!.? ]*$/i;
+  if (greetings.test(q)) {
+    return { reply: "Chào bạn! Mình có thể tra giá và gợi ý dịch vụ trong shop. Bạn muốn tìm kiếm, cày Beli, Raid hay cày cấp/Tộc V4?", serviceIds: [] as string[] };
+  }
+
+  const categoryIds: Record<string, string> = {
+    kiem: "kiem", kiem: "kiem", "vat pham": "kiem", "cay tien": "tien", beli: "tien",
+    raid: "sea", "sea event": "sea", "toc v4": "cap", "cay cap": "cap", gear: "cap",
+  };
+  let category: string | undefined;
+  for (const [term, id] of Object.entries(categoryIds)) if (q.includes(term)) { category = id; break; }
+
+  const budget = q.match(/(?:duoi|toi da|<=?)\\s*(\\d+)\\s*(k|nghin|ngan|tr|trieu)?/);
+  let maxPrice: number | undefined;
+  if (budget) {
+    const n = Number(budget[1]);
+    maxPrice = budget[2] === "tr" || budget[2] === "trieu" ? n * 1000000 : budget[2] ? n * 1000 : n;
+  }
+
+  const matched = SHOP_SERVICES.filter((service) => {
+    const name = normalizeText(service.name);
+    const id = normalizeText(service.id);
+    const exact = q.includes(name) || q.includes(id);
+    const aliases: Record<string, string[]> = {
+      cdk: ["cdk", "song kiem"], "full-vo": ["full vo", "vo"], combo: ["combo"], "control-v2": ["control"],
+      "full-gear": ["full gear"], "beli-10": ["beli 10"], "beli-20": ["beli 20"],
+      "beli-30": ["beli 30"], "beli-40": ["beli 40"], "lv1-max": ["lv 1", "level 1"],
+    };
+    return exact || (aliases[service.id] || []).some((alias) => q.includes(alias));
+  });
+  let results = matched;
+  if (category) results = results.length ? results.filter((s) => s.cat === category) : SHOP_SERVICES.filter((s) => s.cat === category);
+  if (maxPrice !== undefined) results = results.filter((s) => s.price <= maxPrice!);
+  if (!results.length && /gia|bao nhieu|bang gia|dich vu nao/.test(q)) {
+    return { reply: "Bạn muốn xem giá dịch vụ nào? Hãy ghi tên dịch vụ (ví dụ CDK, Full Gear, Beli 30M) hoặc mức ngân sách để mình lọc đúng bảng giá nhé.", serviceIds: [] as string[] };
+  }
+  if (results.length) {
+    const selected = results.slice(0, 3);
+    const lines = selected.map((s) => `• ${s.name}: ${s.price.toLocaleString("vi-VN")}đ`);
+    return {
+      reply: (maxPrice !== undefined ? `Các dịch vụ trong ngân sách ${maxPrice.toLocaleString("vi-VN")}đ:\\n` : "Mình tìm thấy dịch vụ phù hợp:\\n") + lines.join("\\n") + (results.length > 3 ? "\\nMình hiển thị 3 lựa chọn phù hợp nhất bên dưới." : ""),
+      serviceIds: selected.map((s) => s.id),
+    };
+  }
+  return { reply: "Mình có thể tra giá theo danh mục và tên dịch vụ. Bạn thử hỏi cụ thể như “CDK giá bao nhiêu?”, “Beli 30M” hoặc “dịch vụ dưới 20.000đ” nhé.", serviceIds: [] as string[] };
+}
+
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
 
@@ -78,7 +132,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     const apiKey = process.env.NVIDIA_API_KEY;
     if (!apiKey) {
-      return res.status(503).json({ error: "Shop chưa cấu hình NVIDIA API key." });
+      // Keep basic shop assistance available until the owner configures a real model key.
+      return res.status(200).json(localCatalogAnswer(message));
     }
 
     const system = `Bạn là trợ lý tư vấn chính thức của Tờ Nhân Gear 5 Shop. Trả lời bằng tiếng Việt, rõ ràng, thân thiện và ngắn gọn.
@@ -119,12 +174,12 @@ ${JSON.stringify(catalogForAI)}`;
     if (!upstream.ok) {
       // Do not return provider details or request headers to the browser.
       console.error("NVIDIA chat request failed with status", upstream.status);
-      return res.status(502).json({ error: "AI chưa phản hồi được. Hãy kiểm tra NVIDIA API key và quyền truy cập model trên Vercel." });
+      return res.status(200).json(localCatalogAnswer(message));
     }
 
     const result: any = await upstream.json();
     const raw = String(result?.choices?.[0]?.message?.content || "").trim();
-    if (!raw) return res.status(502).json({ error: "AI trả về nội dung rỗng. Bạn thử lại nhé." });
+    if (!raw) return res.status(200).json(localCatalogAnswer(message));
 
     const parsed: any = parseModelReply(raw);
     const validIds = new Set(SHOP_SERVICES.map((service) => service.id));
