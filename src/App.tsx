@@ -398,7 +398,7 @@ function LoginView({ onEnter }: { onEnter: (name: string, method: "google" | "em
   const [forgot, setForgot] = useState(false);
   const [authError, setAuthError] = useState("");
   const [busy, setBusy] = useState(false);
-  const runLogin = async (method: "google" | "email") => { setBusy(true); setAuthError(""); try { await onEnter(username.trim(), method, password, remember); } catch (e: any) { const code = e?.code || "unknown"; const message = typeof e?.message === "string" ? e.message : "Không có thông tin chi tiết."; setAuthError(e?.code === "auth/invalid-credential" ? "Email hoặc mật khẩu không chính xác." : e?.code === "auth/popup-closed-by-user" ? "Bạn đã đóng cửa sổ chọn tài khoản." : `Đăng nhập lỗi (${code}): ${message}`); } finally { setBusy(false); } };
+  const runLogin = async (method: "google" | "email") => { setBusy(true); setAuthError(""); try { await onEnter(username.trim(), method, password, remember); } catch (e: any) { setAuthError(e?.code === "auth/invalid-credential" ? "Email hoặc mật khẩu không chính xác." : e?.code === "auth/popup-closed-by-user" ? "Bạn đã đóng cửa sổ chọn tài khoản." : e?.message || "Đăng nhập thất bại. Kiểm tra lại thông tin."); } finally { setBusy(false); } };
   const enter = () => runLogin("email");
   const enterGoogle = () => runLogin("google");
 
