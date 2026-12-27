@@ -108,7 +108,10 @@ ${JSON.stringify(catalogForAI)}`;
           { role: "user", content: message },
         ],
         temperature: 0.25,
-        max_tokens: 700,
+        // Nemotron 3.5 enables reasoning by default. Disable it so the
+        // model has its output budget available for the customer-facing JSON.
+        chat_template_kwargs: { enable_thinking: false },
+        max_tokens: 1200,
         stream: false,
       }),
     });
