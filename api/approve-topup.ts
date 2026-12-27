@@ -1,5 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { db, fail, isAdmin, requireUser } from './_lib/firebaseAdmin.js';
+import { db, fail, isAdmin, requireUser } from './_lib/firebaseAdmin';
 export default async function handler(req:VercelRequest,res:VercelResponse){
   try{
     const user=await requireUser(req); if(!isAdmin(user.uid)) return res.status(403).json({error:'Chỉ tài khoản admin được duyệt nạp tiền.'});
