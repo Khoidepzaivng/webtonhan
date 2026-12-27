@@ -19,10 +19,9 @@ nav{display:flex;gap:8px;flex-wrap:wrap;margin-top:20px}.tab.active{background:#
 </head>
 <body><main>
 <header class="top"><div><div class="muted">TỜ NHÂN · GEAR 5 SHOP</div><h1>ADMIN CONTROL PANEL</h1><div class="muted">Khu vực quản trị riêng · Quyền truy cập được xác minh ở máy chủ</div></div><div><button id="reload" class="hidden">Làm mới dữ liệu</button><button id="logout" class="hidden danger">Đăng xuất</button></div></header>
-<section id="login" class="panel"><h2>Đăng nhập quản trị</h2><p class="muted">Đăng nhập quản trị bằng mật khẩu và mã xác thực 2 lớp.</p>
+<section id="login" class="panel"><h2>Đăng nhập quản trị</h2><p class="muted">Đăng nhập quản trị bằng mật khẩu.</p>
 <label for="adminUser">Tên tài khoản</label><input id="adminUser" autocomplete="username" value="admin" style="display:block;width:100%;padding:12px;margin:6px 0 12px;border-radius:10px;background:#0d0a1c;color:white;border:1px solid #51416e">
 <label for="adminPass">Mật khẩu</label><input id="adminPass" type="password" autocomplete="current-password" style="display:block;width:100%;padding:12px;margin:6px 0 12px;border-radius:10px;background:#0d0a1c;color:white;border:1px solid #51416e">
-<label for="adminOtp">Mã xác thực 2 lớp (6 số)</label><input id="adminOtp" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="000000" style="display:block;width:100%;padding:12px;margin:6px 0 12px;border-radius:10px;background:#0d0a1c;color:white;border:1px solid #51416e">
 <button id="loginBtn" class="primary">Đăng nhập quản trị</button><p id="status" class="muted"></p></section>
 <section id="dashboard" class="hidden">
 <div class="stats">
@@ -56,7 +55,7 @@ return '<article class="item"><div class="itemhead"><b>'+safe(x.name)+'</b><span
 }).join("");}
 $("tabs").addEventListener("click",e=>{const b=e.target.closest("[data-tab]");if(!b)return;currentTab=b.dataset.tab;render();});
 $("content").addEventListener("click",async e=>{const b=e.target.closest(".approve");if(!b)return;if(!confirm("Xác nhận đã nhận tiền và cộng "+b.parentElement.querySelector(".price").textContent+" vào ví khách?"))return;b.disabled=true;try{await api("/api/approve-topup",{method:"POST",body:JSON.stringify({id:b.dataset.id})});toast("Đã cộng ví thành công.");await load();}catch(err){toast(err.message);b.disabled=false;}});
-$("loginBtn").onclick=async()=>{const btn=$("loginBtn");btn.disabled=true;try{await api("/api/admin-auth",{method:"POST",body:JSON.stringify({username:$("adminUser").value,password:$("adminPass").value,otp:$("adminOtp").value})});$("adminPass").value="";$("adminOtp").value="";await load();}catch(e){$("status").textContent=e.message;}finally{btn.disabled=false;}};
+$("loginBtn").onclick=async()=>{const btn=$("loginBtn");btn.disabled=true;try{await api("/api/admin-auth",{method:"POST",body:JSON.stringify({username:$("adminUser").value,password:$("adminPass").value})});$("adminPass").value="";await load();}catch(e){$("status").textContent=e.message;}finally{btn.disabled=false;}};
 $("reload").onclick=load;$("logout").onclick=async()=>{await api("/api/admin-auth",{method:"DELETE"});authenticated=false;$("login").classList.remove("hidden");$("dashboard").classList.add("hidden");$("reload").classList.add("hidden");$("logout").classList.add("hidden");};
 (async()=>{try{const s=await api("/api/admin-auth");if(s.authenticated)await load();}catch{}})();
 </script></body></html>
