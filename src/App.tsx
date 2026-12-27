@@ -3,7 +3,7 @@ import {
   Bell, Check, ChevronDown, ChevronRight, Coins, Crown, Flame, Gift, Headphones,
   Heart, Home, LayoutGrid, Lock, MessageCircle, Minus, Phone, Plus, Search,
   ShieldCheck, ShoppingBag, ShoppingCart, Sparkles, Star, Swords, Ticket,
-  Trash2, User, Waves, Zap, Send, History, BadgePercent, Settings, Eye,
+  Trash2, User, Waves, Zap, Send, History, BadgePercent, Settings, Eye, ImagePlus, X,
   Wallet, ArrowRight, Box, EyeOff, LogOut, Mail, Copy,
 } from "lucide-react";
 import { auth, googleProvider } from "./firebase";
@@ -375,7 +375,7 @@ export default function App() {
           ))}
         </div>
       </nav>
-      <ShopAIChat onAddToCart={addToCart} onBuyNow={buyNow} />
+      <ShopAIChat onAddToCart={addToCart} onBuyNow={buyNow} topups={account?.topups ?? []} onRefreshAccount={loadAccount} />
       </>
       )}
     </div>
@@ -761,6 +761,7 @@ function ReceiptAICheck({ topups, onUpdated }: { topups: Topup[]; onUpdated: (t:
   return <section className="neon-card mt-4 p-4">
     <div className="flex items-center gap-2"><ShieldCheck className="h-6 w-6 text-cyan-300"/><h3 className="font-display text-xl font-extrabold">AI kiểm tra biên lai chuyển khoản</h3></div>
     <p className="mt-1 text-xs text-violet-200">Tải ảnh biên lai lên để AI đối chiếu số tiền và mã yêu cầu. Nếu AI thấy thông tin khớp, ảnh sẽ tự động bị xóa; nếu không khớp hoặc chưa đủ căn cứ, ảnh được lưu riêng tư để Admin mở xem và xóa. AI không thể chứng minh ảnh là thật hoặc tiền đã vào ngân hàng; Admin vẫn phải tự kiểm tra giao dịch thực nhận trước khi cộng ví.</p>
+    <p className="mt-2 rounded-xl border border-fuchsia-400/40 bg-fuchsia-500/10 p-3 text-xs leading-relaxed text-violet-100">Bạn cũng có thể mở chatbot <strong className="text-fuchsia-200">Hỏi AI</strong>, tải ảnh biên lai vào khung chat rồi gửi đúng câu lệnh <code className="rounded bg-black/40 px-1.5 py-0.5 font-extrabold text-amber-300">duyệt nạp tiền</code>. Chữ hoa hay chữ thường đều được; câu khác cùng nghĩa sẽ không kích hoạt kiểm tra.</p>
     <label className="mt-3 block text-sm font-semibold">Yêu cầu nạp cần kiểm tra
       <select value={target} onChange={e=>setTarget(e.target.value)} className="mt-1 w-full rounded-xl border border-violet-500/70 bg-[#100832] px-3 py-3 text-white">
         <option value="">Chọn yêu cầu nạp</option>
@@ -1902,21 +1903,111 @@ function AccountView(p: {
 
 
 /* ================= AI SHOP CHAT ================= */
-type AIChatMessage = { role: "user" | "assistant"; content: string; serviceIds?: string[] };
+type AIChatMessage = { role: "user" | "assistant"; content: string; serviceIds?: string[]; imagePreview?: string };
 
-function ShopAIChat({ onAddToCart, onBuyNow }: {
+function ShopAIChat({ onAddToCart, onBuyNow, topups, onRefreshAccount }: {
   onAddToCart: (id: string) => void;
   onBuyNow: (id: string) => void;
+  topups: Topup[];
+  onRefreshAccount: () => void | Promise<void>;
 }) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState("");
   const [messages, setMessages] = useState<AIChatMessage[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [receiptFile, setReceiptFile] = useState<File | null>(null);
+  const [receiptPreview, setReceiptPreview] = useState("");
+  const [targetTopupId, setTargetTopupId] = useState("");
+  const pendingTopups = topups.filter((t) => t.status === "cho-xac-nhan" || t.status === "ai-review");
+
+  useEffect(() => {
+    setTargetTopupId((current) =>
+      pendingTopups.some((t) => t.id === current)
+        ? current
+        : pendingTopups.length === 1 ? pendingTopups[0].id : "",
+    );
+  }, [topups]);
+
+  useEffect(() => {
+    if (!receiptFile) {
+      setReceiptPreview("");
+      return;
+    }
+    const url = URL.createObjectURL(receiptFile);
+    setReceiptPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [receiptFile]);
+
+  const appendAssistant = (content: string) => {
+    setMessages((current) => [...current, { role: "assistant", content }]);
+  };
+
+  const readImageAsDataUrl = (file: File) => new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ""));
+    reader.onerror = () => reject(new Error("Không đọc được ảnh biên lai."));
+    reader.readAsDataURL(file);
+  });
 
   const send = async (text?: string) => {
     const content = (text ?? draft).trim();
     if (!content || busy) return;
+
+    // The receipt-review action is deliberately bound to this exact phrase only.
+    // Case differences are accepted; synonyms, extra words, and punctuation are not.
+    const isReceiptCommand = content.toLocaleLowerCase("vi-VN") === "duyệt nạp tiền";
+    if (receiptFile && !isReceiptCommand) {
+      setError('Đã đính kèm ảnh. Để kiểm tra biên lai, hãy gửi đúng câu lệnh "duyệt nạp tiền" (chữ hoa/thường đều được).');
+      return;
+    }
+
+    if (isReceiptCommand) {
+      setDraft("");
+      setError("");
+      setMessages((current) => [...current, {
+        role: "user",
+        content,
+        imagePreview: receiptPreview || undefined,
+      }]);
+
+      if (!receiptFile) {
+        appendAssistant('Hãy tải ảnh biên lai vào khung chat trước, sau đó gửi đúng câu lệnh "duyệt nạp tiền".');
+        return;
+      }
+      if (!/^image\/(png|jpeg|webp)$/.test(receiptFile.type) || receiptFile.size > 3 * 1024 * 1024) {
+        appendAssistant("Ảnh không hợp lệ. Chỉ nhận PNG, JPG hoặc WEBP tối đa 3 MB.");
+        return;
+      }
+      const selectedTopup = pendingTopups.find((t) => t.id === targetTopupId)
+        || (pendingTopups.length === 1 ? pendingTopups[0] : undefined);
+      if (!selectedTopup) {
+        appendAssistant(pendingTopups.length
+          ? "Bạn hãy chọn đúng yêu cầu nạp tiền trong danh sách phía trên khung chat, rồi gửi lại câu lệnh."
+          : "Bạn chưa có yêu cầu nạp tiền đang chờ xác nhận. Hãy tạo yêu cầu trong mục Nạp tiền trước nhé.");
+        return;
+      }
+
+      setBusy(true);
+      try {
+        const imageData = await readImageAsDataUrl(receiptFile);
+        const result = await analyzeTopupReceipt(selectedTopup.id, imageData);
+        const details = [
+          result.analysis,
+          "Kết luận AI: " + result.verdict.toUpperCase() + ".",
+          result.note || "",
+        ].filter(Boolean).join("\n\n");
+        appendAssistant(details + "\n\nLưu ý: AI chỉ đối chiếu nội dung hiển thị trên ảnh, không xác nhận tiền đã vào ngân hàng và không tự cộng số dư. Admin vẫn phải kiểm tra giao dịch thực nhận.");
+        setReceiptFile(null);
+        await onRefreshAccount();
+      } catch (e: any) {
+        appendAssistant(e?.message || "Không thể kiểm tra ảnh biên lai. Bạn thử lại nhé.");
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
+
     const next = [...messages, { role: "user" as const, content }];
     setMessages(next);
     setDraft("");
@@ -1994,6 +2085,7 @@ function ShopAIChat({ onAddToCart, onBuyNow }: {
               <div className="rounded-xl border border-violet-500/40 bg-violet-500/10 p-3 text-sm text-violet-100">
                 <p className="font-bold text-white">Chào bạn! Muốn tìm dịch vụ nào?</p>
                 <p className="mt-1">Mình tra trực tiếp bảng giá đang dùng khi đặt đơn, rồi đưa sản phẩm phù hợp kèm nút thêm giỏ hoặc đặt ngay.</p>
+                <p className="mt-2 text-xs text-amber-200">Kiểm tra biên lai: tải ảnh vào khung chat rồi gửi chính xác câu lệnh <strong>duyệt nạp tiền</strong>. Chữ hoa/thường đều được; câu khác cùng nghĩa không kích hoạt.</p>
                 <p className="mt-3 text-[11px] font-extrabold uppercase tracking-wide text-amber-300">Gợi ý nhanh từ shop</p>
                 {renderServiceCards(["combo", "cdk", "beli-30"])}
                 <div className="mt-3 flex flex-wrap gap-2">
@@ -2006,17 +2098,49 @@ function ShopAIChat({ onAddToCart, onBuyNow }: {
             {messages.map((m, i) => (
               <div key={i} className={m.role === "user" ? "ml-7 rounded-2xl rounded-br-sm bg-violet-700/80 p-3 text-sm text-white" : "mr-2 rounded-2xl rounded-bl-sm border border-violet-500/40 bg-white/5 p-3 text-sm text-violet-100"}>
                 <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{m.content}</p>
+                {m.imagePreview && <img src={m.imagePreview} alt="Biên lai chuyển khoản người dùng gửi" className="mt-2 max-h-52 w-full rounded-lg border border-violet-400/40 object-contain" />}
                 {m.role === "assistant" && (m.serviceIds ?? []).length > 0 && renderServiceCards(m.serviceIds!)}
               </div>
             ))}
             {busy && <p className="mr-8 rounded-xl bg-white/5 p-3 text-xs text-violet-200"><span className="animate-pulse">AI đang tra bảng giá và chọn dịch vụ phù hợp…</span></p>}
             {error && <p className="rounded-xl border border-red-400/40 bg-red-500/10 p-2 text-xs text-red-200">{error}</p>}
           </div>
-          <form onSubmit={(e) => { e.preventDefault(); void send(); }} className="flex items-center gap-2 border-t border-violet-500/40 p-3">
-            <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Ví dụ: có gì dưới 30k?" maxLength={700} className="min-w-0 flex-1 rounded-xl border border-violet-500/50 bg-black/30 px-3 py-2.5 text-sm text-white outline-none placeholder:text-violet-300 focus:border-fuchsia-400" />
-            <button type="submit" disabled={!draft.trim() || busy} aria-label="Gửi tin nhắn" className="rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 p-3 text-white disabled:opacity-40"><Send className="h-4 w-4" /></button>
-          </form>
-          <p className="px-3 pb-2 text-center text-[10px] text-violet-400">Không gửi mật khẩu, OTP hoặc mã đăng nhập cho AI.</p>
+          <div className="border-t border-violet-500/40 p-3">
+            {pendingTopups.length > 1 && (
+              <label className="mb-2 block text-[11px] font-semibold text-violet-200">Chọn yêu cầu nạp cần kiểm tra
+                <select value={targetTopupId} onChange={(e) => setTargetTopupId(e.target.value)} className="mt-1 w-full rounded-lg border border-violet-500/50 bg-[#100832] px-2 py-2 text-xs text-white">
+                  <option value="">Chọn mã yêu cầu nạp</option>
+                  {pendingTopups.map((t) => <option key={t.id} value={t.id}>{t.code} · {fmt(t.amount)}</option>)}
+                </select>
+              </label>
+            )}
+            {receiptFile && (
+              <div className="mb-2 flex items-center gap-2 rounded-xl border border-cyan-400/40 bg-cyan-500/10 p-2">
+                {receiptPreview && <img src={receiptPreview} alt="Ảnh biên lai đã chọn" className="h-14 w-14 rounded-lg object-cover" />}
+                <span className="min-w-0 flex-1 truncate text-xs text-cyan-100">{receiptFile.name}</span>
+                <button type="button" onClick={() => setReceiptFile(null)} aria-label="Bỏ ảnh đã chọn" className="rounded-lg p-2 text-violet-200 hover:bg-white/10"><X className="h-4 w-4" /></button>
+              </div>
+            )}
+            <form onSubmit={(e) => { e.preventDefault(); void send(); }} className="flex items-center gap-2">
+              <label className="flex shrink-0 cursor-pointer items-center justify-center rounded-xl border border-cyan-400/60 bg-cyan-500/10 p-3 text-cyan-200 hover:bg-cyan-500/20" title="Tải ảnh biên lai">
+                <ImagePlus className="h-4 w-4" />
+                <input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => {
+                  const selected = e.currentTarget.files?.[0] || null;
+                  e.currentTarget.value = "";
+                  if (selected && (!/^image\/(png|jpeg|webp)$/.test(selected.type) || selected.size > 3 * 1024 * 1024)) {
+                    setError("Chỉ nhận ảnh PNG, JPG hoặc WEBP tối đa 3 MB.");
+                    return;
+                  }
+                  setError("");
+                  setReceiptFile(selected);
+                }} />
+              </label>
+              <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={receiptFile ? 'Gõ chính xác: duyệt nạp tiền' : "Ví dụ: có gì dưới 30k?"} maxLength={700} className="min-w-0 flex-1 rounded-xl border border-violet-500/50 bg-black/30 px-3 py-2.5 text-sm text-white outline-none placeholder:text-violet-300 focus:border-fuchsia-400" />
+              <button type="submit" disabled={!draft.trim() || busy} aria-label="Gửi tin nhắn" className="rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 p-3 text-white disabled:opacity-40"><Send className="h-4 w-4" /></button>
+            </form>
+            {error && <p className="mt-2 text-[11px] text-red-300">{error}</p>}
+            <p className="mt-2 text-center text-[10px] text-violet-400">Không gửi mật khẩu, OTP hoặc mã đăng nhập cho AI. Ảnh biên lai tối đa 3 MB.</p>
+          </div>
         </section>
       )}
       <button type="button" onClick={() => setOpen((v) => !v)} aria-label={open ? "Đóng trợ lý AI" : "Mở trợ lý AI"} className="ml-auto flex items-center gap-2 rounded-full border border-fuchsia-300/70 bg-gradient-to-r from-violet-700 to-fuchsia-600 px-4 py-3 font-extrabold text-white shadow-[0_0_24px_rgba(217,70,239,.55)]">
