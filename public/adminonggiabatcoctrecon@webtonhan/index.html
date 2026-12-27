@@ -31,9 +31,28 @@ nav{display:flex;gap:8px;flex-wrap:wrap;margin-top:20px}.tab.active{background:#
 <div class="stat"><span class="muted">Lượt donate</span><strong id="donationsCount">0</strong></div>
 </div>
 <nav id="tabs">
-<button class="tab active" data-tab="orders">Đơn hàng</button><button class="tab" data-tab="topups">Nạp tiền</button><button class="tab" data-tab="tickets">Hỗ trợ</button><button class="tab" data-tab="donations">Donate</button>
+<button class="tab active" data-tab="orders">Đơn hàng</button><button class="tab" data-tab="topups">Nạp tiền</button><button class="tab" data-tab="tickets">Hỗ trợ</button><button class="tab" data-tab="donations">Donate</button><button class="tab" data-tab="ai">AI kép</button>
 </nav>
-<section class="panel"><div class="top"><h2 id="sectionTitle">Quản lý đơn hàng</h2><span class="muted" id="updated"></span></div><div id="content" class="list"></div></section>
+<section class="panel" id="dataPanel"><div class="top"><h2 id="sectionTitle">Quản lý đơn hàng</h2><span class="muted" id="updated"></span></div><div id="content" class="list"></div></section>
+<section id="aiPanel" class="hidden">
+  <div class="panel">
+    <h2>Phòng điều phối AI kép</h2>
+    <p class="muted">AI 1 phân tích dữ liệu. AI 2 cố vấn và phản biện. Chế độ hội ý sẽ chạy AI 1 trước, sau đó chuyển kết quả cho AI 2 đánh giá.</p>
+    <label for="aiQuestion">Yêu cầu quản trị</label>
+    <textarea id="aiQuestion" rows="3" maxlength="1200" placeholder="Ví dụ: Phân tích tình hình đơn hàng và đề xuất việc cần ưu tiên..." style="display:block;width:100%;padding:12px;margin:8px 0;background:#0d0a1c;color:white;border:1px solid #51416e;border-radius:10px"></textarea>
+    <div class="top">
+      <button id="askAnalyst" class="primary">Hỏi AI 1 · Phân tích</button>
+      <button id="askAdvisor">Hỏi AI 2 · Cố vấn</button>
+      <button id="askCouncil">Cho 2 AI hội ý</button>
+    </div>
+    <p id="aiStatus" class="muted">Dữ liệu chỉ được gửi khi bạn bấm một trong các nút trên.</p>
+  </div>
+  <div class="stats" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">
+    <article class="panel" style="margin-top:0"><h3>AI 1 · ANALYST</h3><p class="muted">Chuyên phân tích số liệu và phát hiện vấn đề.</p><pre id="aiAnalystOutput" style="white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.6 inherit;color:#fff">Chưa có phân tích.</pre></article>
+    <article class="panel" style="margin-top:0"><h3>AI 2 · ADVISOR</h3><p class="muted">Chuyên cố vấn, phản biện và đề xuất hướng xử lý.</p><pre id="aiAdvisorOutput" style="white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.6 inherit;color:#fff">Chưa có tư vấn.</pre></article>
+  </div>
+  <div class="panel"><h3>Kết quả hội ý</h3><pre id="aiCouncilOutput" style="white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.6 inherit;color:#fff">Hai AI chưa hội ý.</pre></div>
+</section>
 </section>
 <div id="toast" class="notice hidden"></div>
 </main>
@@ -46,7 +65,7 @@ function toast(s){$("toast").textContent=s;$("toast").classList.remove("hidden")
 async function api(path,opts={}){const r=await fetch(path,{...opts,credentials:"same-origin",headers:{"Content-Type":"application/json",...(opts.headers||{})}});const j=await r.json().catch(()=>({}));if(!r.ok)throw Error(j.error||"Máy chủ trả lỗi "+r.status);return j;}
 async function load(){try{const d=await api("/api/account");if(!d.isOwner)throw Error("Phiên quản trị không hợp lệ.");data=d;authenticated=true;$("login").classList.add("hidden");$("dashboard").classList.remove("hidden");$("reload").classList.remove("hidden");$("logout").classList.remove("hidden");$("ordersCount").textContent=d.orders.length;$("pendingCount").textContent=d.topups.filter(x=>x.status!=="da-nap").length;$("ticketsCount").textContent=d.tickets.length;$("donationsCount").textContent=d.donations.length;$("updated").textContent="Cập nhật: "+new Date().toLocaleTimeString("vi-VN");render();}catch(e){toast(e.message);}}
 const titles={orders:"Quản lý đơn hàng",topups:"Duyệt yêu cầu nạp tiền",tickets:"Yêu cầu hỗ trợ",donations:"Lịch sử donate"};
-function render(){document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===currentTab));$("sectionTitle").textContent=titles[currentTab];const rows=data?.[currentTab]||[];if(!rows.length){$("content").innerHTML='<div class="empty">Chưa có dữ liệu.</div>';return;}
+function render(){document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===currentTab));$("dataPanel").classList.toggle("hidden",currentTab==="ai");$("aiPanel").classList.toggle("hidden",currentTab!=="ai");if(currentTab==="ai")return;$("sectionTitle").textContent=titles[currentTab];const rows=data?.[currentTab]||[];if(!rows.length){$("content").innerHTML='<div class="empty">Chưa có dữ liệu.</div>';return;}
 $("content").innerHTML=rows.map(x=>{
 if(currentTab==="orders")return '<article class="item"><div class="itemhead"><b>'+safe(x.code||x.id)+'</b><span class="tag">'+safe(x.status||x.payment||"Mới")+'</span></div><p>'+safe(x.accountId||"")+' · '+safe(x.contact||"")+'</p><p>'+((x.items||[]).map(i=>safe(i.name)+" × "+safe(i.qty)).join("<br>"))+'</p><div class="itemhead"><span class="muted">'+date(x.createdAt)+'</span><span class="price">'+money(x.total)+'</span></div>'+(x.note?'<p class="muted">Ghi chú: '+safe(x.note)+'</p>':"")+'</article>';
 if(currentTab==="topups")return '<article class="item"><div class="itemhead"><b>'+safe(x.code||x.id)+'</b><span class="tag">'+(x.status==="da-nap"?"Đã cộng":"Đang chờ")+'</span></div><p>'+safe(x.name)+' · '+safe(x.contact)+'</p><div class="itemhead"><span class="muted">'+date(x.createdAt)+'</span><span class="price">'+money(x.amount)+'</span></div>'+(x.status!=="da-nap"?'<button class="primary approve" data-id="'+safe(x.id)+'">Đã nhận tiền · Cộng ví</button>':"")+'</article>';
@@ -56,6 +75,10 @@ return '<article class="item"><div class="itemhead"><b>'+safe(x.name)+'</b><span
 $("tabs").addEventListener("click",e=>{const b=e.target.closest("[data-tab]");if(!b)return;currentTab=b.dataset.tab;render();});
 $("content").addEventListener("click",async e=>{const b=e.target.closest(".approve");if(!b)return;if(!confirm("Xác nhận đã nhận tiền và cộng "+b.parentElement.querySelector(".price").textContent+" vào ví khách?"))return;b.disabled=true;try{await api("/api/approve-topup",{method:"POST",body:JSON.stringify({id:b.dataset.id})});toast("Đã cộng ví thành công.");await load();}catch(err){toast(err.message);b.disabled=false;}});
 $("loginBtn").onclick=async()=>{const btn=$("loginBtn");btn.disabled=true;try{await api("/api/admin-auth",{method:"POST",body:JSON.stringify({username:$("adminUser").value,password:$("adminPass").value})});$("adminPass").value="";await load();}catch(e){$("status").textContent=e.message;}finally{btn.disabled=false;}};
+
+function aiSnapshot(){const rows=(key)=>Array.isArray(data?.[key])?data[key]:[];const sum=(key,field)=>rows(key).reduce((n,x)=>n+Math.max(0,Number(x?.[field]||0)),0);const countStatus=(key)=>rows(key).reduce((o,x)=>{const k=String(x?.status||"khong-ro").slice(0,40);o[k]=(o[k]||0)+1;return o;},{});return {orders:{count:rows("orders").length,status:countStatus("orders"),totalVnd:sum("orders","total")},topups:{count:rows("topups").length,status:countStatus("topups"),totalVnd:sum("topups","amount"),pending:rows("topups").filter(x=>x?.status!=="da-nap").length},tickets:{count:rows("tickets").length},donations:{count:rows("donations").length,totalVnd:sum("donations","amount")},note:"Số liệu tổng hợp từ dữ liệu Admin đang tải; không bao gồm tên, email, số điện thoại hay thông tin đăng nhập khách hàng."};}
+async function runAdminAI(role){const question=$("aiQuestion").value.trim();if(!question){$("aiStatus").textContent="Hãy nhập yêu cầu trước.";return;}const buttons=[$("askAnalyst"),$("askAdvisor"),$("askCouncil")];buttons.forEach(b=>b.disabled=true);$("aiStatus").textContent="Đang xử lý...";try{const result=await api("/api/admin-ai",{method:"POST",body:JSON.stringify({role,message:question,snapshot:aiSnapshot()})});if(role==="analyst")$("aiAnalystOutput").textContent=result.answer||"Không có nội dung.";else if(role==="advisor")$("aiAdvisorOutput").textContent=result.answer||"Không có nội dung.";else{$("aiAnalystOutput").textContent=result.analysis||"Không có phân tích.";$("aiAdvisorOutput").textContent=result.advice||"Không có tư vấn.";$("aiCouncilOutput").textContent="AI 1 · PHÂN TÍCH\n"+(result.analysis||"") + "\n\nAI 2 · PHẢN BIỆN VÀ CỐ VẤN\n"+(result.advice||"");}$("aiStatus").textContent="Hoàn tất. AI chỉ đề xuất; chủ shop cần tự xác minh trước khi thao tác."; }catch(e){$("aiStatus").textContent=e.message; }finally{buttons.forEach(b=>b.disabled=false);}}
+$("askAnalyst").onclick=()=>runAdminAI("analyst");$("askAdvisor").onclick=()=>runAdminAI("advisor");$("askCouncil").onclick=()=>runAdminAI("council");
 $("reload").onclick=load;$("logout").onclick=async()=>{await api("/api/admin-auth",{method:"DELETE"});authenticated=false;$("login").classList.remove("hidden");$("dashboard").classList.add("hidden");$("reload").classList.add("hidden");$("logout").classList.add("hidden");};
 (async()=>{try{const s=await api("/api/admin-auth");if(s.authenticated)await load();}catch{}})();
 </script></body></html>
