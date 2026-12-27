@@ -8,7 +8,7 @@ export default async function handler(req:VercelRequest,res:VercelResponse){
     if(!panelSession && !isAdmin(user.uid)) return res.status(403).json({error:'Chỉ tài khoản admin được duyệt nạp tiền.'});
     if(req.method!=='POST') return res.status(405).json({error:'Method not allowed'});
     const id=String(req.body?.id||''); if(!id) throw new Error('Thiếu mã yêu cầu nạp.');
-    const action=String(req.body?.action||'approve'); if(!['approve','reject'].includes(action)) throw new Error('Thao tác không hợp lệ.');
+    const action=String(req.body?.action||''); if(!['approve','reject'].includes(action)) throw new Error('Thao tác không hợp lệ.');
     const store=db(); const topupRef=store.collection('topups').doc(id); let result:any;
     await store.runTransaction(async tx=>{
       const topupSnap=await tx.get(topupRef); if(!topupSnap.exists) throw new Error('Không tìm thấy yêu cầu nạp tiền.');
