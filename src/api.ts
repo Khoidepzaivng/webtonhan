@@ -25,6 +25,7 @@ async function request<T>(path: string, body?: unknown): Promise<T> {
 
 export const ensureAccount = (displayName: string, loginMethod: 'google' | 'email') => request<{code:string;displayName:string}>('/api/account', { action: 'ensure', displayName, loginMethod });
 export const getAccount = () => request<AccountData>('/api/account');
+export const getWalletStatus = () => request<{balance:number;accountCode:string}>('/api/account?action=status');
 export const listDonations = () => request<Donation[]>('/api/shop?action=donations');
 export const createTopup = (data: {name:string;contact:string;amount:number}) => request<Topup>('/api/shop', {action:'topup', ...data});
 export const createOrder = (data: {accountId:string;contact:string;note:string;payWithWallet:boolean;items:OrderItem[]}) => request<Order>('/api/shop', {action:'order', ...data});
