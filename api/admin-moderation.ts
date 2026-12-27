@@ -6,7 +6,25 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   try {
     if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
     if (!hasAdminSession(req)) return res.status(401).json({ error: 'Phiên admin hết hạn. Hãy đăng nhập lại.' });
-    const store = db(), body = req.body || {}, action = String(body.action || ''), code = String(body.tnCode || '').trim().toUpperCase();
+    const store = db(), body = req.body || {}, action = String(body.action || '');
+    if (action === 'reset_all') {
+      if (body.confirm !== 'RESET_ALL_ACCOUNT_BANS') return res.status(400).json({ error: 'Thiếu xác nhận reset trạng thái khóa.' });
+      const now = new Date().toISOString();
+      let moderationReset = 0, ipBlocksReset = 0;
+      for (const collectionName of ['userModeration', 'ipBlocks']) {
+        const snap = await store.collection(collectionName).get();
+        for (let i = 0; i < snap.docs.length; i += 450) {
+          const batch = store.batch();
+          for (const doc of snap.docs.slice(i, i + 450)) {
+            batch.set(doc.ref, { active: false, banUntil: null, reason: '', resetAt: now, resetBy: 'admin-bulk-reset' }, { merge: true });
+            if (collectionName === 'userModeration') moderationReset++; else ipBlocksReset++;
+          }
+          await batch.commit();
+        }
+      }
+      return res.status(200).json({ ok: true, moderationReset, ipBlocksReset, message: 'Đã gỡ trạng thái khóa tài khoản và chặn IP; dữ liệu ví, đơn hàng, lịch sử và đăng nhập được giữ nguyên.' });
+    }
+    const code = String(body.tnCode || '').trim().toUpperCase();
     if (!/^TN-\d{6}$/.test(code)) return res.status(400).json({ error: 'Mã tài khoản phải có dạng TN-123456.' });
     const codeSnap = await store.collection('tnCodes').doc(code).get();
     if (!codeSnap.exists) return res.status(404).json({ error: 'Không tìm thấy mã tài khoản.' });
