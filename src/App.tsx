@@ -167,7 +167,7 @@ export default function App() {
       }}
     >
       {phase === "splash" ? (
-        <SplashView onDone={() => { const user = auth.currentUser; if (user) { enterShop(user.displayName || user.email || "", user.providerData.some(p => p.providerId === "google.com") ? "google" : "email").catch(() => setPhase("login")); } else setPhase("login"); window.scrollTo({ top: 0 }); }} />
+        <SplashView onDone={() => { setPhase("login"); window.scrollTo({ top: 0 }); }} />
       ) : phase === "login" ? (
         <LoginView onEnter={enterShop} />
       ) : (
@@ -344,20 +344,17 @@ export default function App() {
 function SplashView({ onDone }: { onDone: () => void }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   useEffect(() => {
-    videoRef.current?.play().catch(() => { /* nút Bỏ qua vẫn dùng được */ });
-    // Video dài 15 giây; nếu mạng chậm làm video kẹt thì vẫn tự vào đăng nhập.
-    const t = setTimeout(onDone, 30000);
-    return () => clearTimeout(t);
+    videoRef.current?.play().catch(() => {
+      // Một số trình duyệt chặn autoplay; người dùng có thể chạm vào video để phát.
+    });
   }, []);
 
   return (
-    <main className="pop relative flex min-h-[calc(100dvh_-_var(--safe-area-inset-top))] flex-col overflow-hidden bg-[#07031c]">
-      <h1 className="sr-only">Đang vào shop Tờ Nhân Gear 5</h1>
-      {/* Nền mờ phía sau để video dọc 9:16 không bị viền đen trống trên màn hình rộng */}
+    <main className="pop relative flex h-[100dvh] min-h-screen flex-col overflow-hidden bg-[#07031c]">
+      <h1 className="sr-only">Đang phát video giới thiệu Tờ Nhân Gear 5</h1>
       <img src={loginBgUrl} alt="" aria-hidden
         className="absolute inset-0 h-full w-full scale-110 object-cover object-[center_top] opacity-40 blur-md" />
       <div className="absolute inset-0 bg-[#07031c]/45" />
-      {/* Video màn hình chờ của shop: chạy hết 100% là tự sang đăng nhập */}
       <video
         ref={videoRef}
         src={splashVideoUrl}
@@ -366,20 +363,17 @@ function SplashView({ onDone }: { onDone: () => void }) {
         playsInline
         preload="auto"
         onEnded={onDone}
-        aria-label="Video màn hình chờ Tờ Nhân Gear 5 Shop — Đang vào shop"
-        className="absolute inset-0 h-full w-full object-contain"
+        onClick={() => videoRef.current?.play().catch(() => {})}
+        aria-label="Video giới thiệu Tờ Nhân Gear 5 Shop"
+        className="absolute inset-0 z-10 block h-full w-full object-contain"
       />
-      <div className="relative mt-auto bg-gradient-to-t from-[#07031c] via-[#07031c]/70 to-transparent px-3 pb-4 pt-10 sm:px-5">
+      <div className="relative z-20 mt-auto bg-gradient-to-t from-[#07031c] via-[#07031c]/70 to-transparent px-3 pb-4 pt-10 sm:px-5">
         <div className="mx-auto w-full max-w-md">
-          <button type="button" onClick={onDone}
-            className="btn-fire font-display w-full rounded-2xl px-4 py-3.5 text-xl font-extrabold tracking-wide text-white">
-            Bỏ qua — Vào shop →
-          </button>
-          <p className="mt-3 text-center text-[11px] leading-relaxed text-violet-300">
-            <a href="https://firebase.google.com/docs/auth/web/google-signin" target="_blank" rel="noopener"
-              className="font-semibold text-sky-300 underline underline-offset-4 [overflow-wrap:anywhere]">
-              Authenticate Using Google with JavaScript | Firebase Authentication
-            </a>
+          <p className="text-center text-sm font-semibold text-white">
+            Vui lòng xem hết video. Video kết thúc sẽ tự chuyển đến màn hình đăng nhập.
+          </p>
+          <p className="mt-2 text-center text-xs text-violet-200">
+            Nếu video chưa tự chạy, hãy chạm vào video để phát.
           </p>
         </div>
       </div>
