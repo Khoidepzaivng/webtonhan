@@ -12,7 +12,7 @@ export default async function handler(req:VercelRequest,res:VercelResponse){
     const id=String(req.body?.id||'');
     if(!id) throw new Error('Thiếu mã yêu cầu nạp.');
     const action=String(req.body?.action||'');
-    if(!['approve','reject','not_received'].includes(action)) throw new Error('Thao tác không hợp lệ.');
+    if(!['approve','reject'].includes(action)) throw new Error('Thao tác không hợp lệ.');
     const store=db(), topupRef=store.collection('topups').doc(id);
     let result:any;
     await store.runTransaction(async tx=>{
@@ -29,19 +29,6 @@ export default async function handler(req:VercelRequest,res:VercelResponse){
         tx.update(topupRef,{status:'tu-choi',rejectedAt:now,rejectedBy:'admin-panel'});
         tx.set(mirrorRef,{status:'tu-choi',rejectedAt:now,rejectedBy:'admin-panel'},{merge:true});
         result={id,status:'tu-choi'};
-        return;
-      }
-      if(action==='not_received'){
-        const modRef=store.collection('userModeration').doc(uid);
-        const modSnap=await tx.get(modRef);
-        const old=modSnap.data()||{};
-        const reason='Admin xác nhận chưa nhận được tiền cho yêu cầu '+String(topup.code||id)+'. Tài khoản đang bị tạm khóa để kiểm tra.';
-        tx.set(modRef,{uid,tnCode:topup.tnCode||'',active:true,banUntil:null,reason,updatedAt:now,updatedBy:'admin-payment-review',createdAt:old.createdAt||now},{merge:true});
-        tx.update(topupRef,{status:'chua-nhan-tien',reportedNotReceivedAt:now,reportedNotReceivedBy:'admin-panel'});
-        tx.set(mirrorRef,{status:'chua-nhan-tien',reportedNotReceivedAt:now},{merge:true});
-        const noticeRef=userRef.collection('notifications').doc();
-        tx.set(noticeRef,{type:'security',title:'Tài khoản tạm khóa để xác minh thanh toán',message:'Shop xác nhận chưa nhận được tiền của yêu cầu '+String(topup.code||id)+'. Tài khoản tạm khóa trong khi kiểm tra. Vui lòng liên hệ shop để đối soát.',createdAt:now,read:false});
-        result={id,uid,status:'chua-nhan-tien',accountLocked:true};
         return;
       }
       const profile=await tx.get(userRef);
