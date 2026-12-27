@@ -43,7 +43,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const owner = adminSession || isAdmin(decoded.uid);
     const collect = async (name: string) => {
       const q = owner ? await store.collection(name).orderBy('createdAt','desc').limit(150).get() : await userRef.collection(name).orderBy('createdAt','desc').limit(100).get();
-      return q.docs.map(d => ({ id: d.id, ...d.data() }));
+      return q.docs.map(d => {
+        const raw = d.data();
+        const receiptStoragePath = String(raw.receiptStoragePath || '');
+        const { receiptStoragePath: _privateReceiptPath, ...safeData } = raw;
+        return { id: d.id, ...safeData, ...(name === 'topups' ? { receiptImageAvailable: Boolean(receiptStoragePath) } : {}) };
+      });
     };
     const [orders,tickets,donations,topups] = await Promise.all([collect('orders'),collect('tickets'),collect('donations'),collect('topups')]);
     return res.status(200).json({ isOwner: owner, balance: Number(profile.balance || 0), accountCode: profile.tnCode || '', loginMethod: profile.loginMethod || 'admin', email: profile.email || '', orders, tickets, donations, topups });
