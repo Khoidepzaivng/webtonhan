@@ -4,7 +4,15 @@ import { hasAdminSession } from './_lib/adminSession.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   try {
-    const adminSession = req.method === 'GET' && hasAdminSession(req);
+    // Customer requests always carry a Firebase Bearer token and must be authorized by UID.
+    // Only the standalone Admin Control Panel request (no customer Bearer token) may use the
+    // separate signed Admin cookie. This prevents an Admin cookie in a shared browser from
+    // elevating ordinary customer account requests to shop-wide access.
+    const rawAuthorization = Array.isArray(req.headers.authorization)
+      ? req.headers.authorization[0]
+      : req.headers.authorization;
+    const hasCustomerBearer = /^Bearer\s+\S+/i.test(String(rawAuthorization || ''));
+    const adminSession = req.method === 'GET' && !hasCustomerBearer && hasAdminSession(req);
     const decoded = adminSession ? { uid: '__admin_panel__', email: 'admin', name: '관리자' } : await requireUser(req);
     const store = db();
     const userRef = store.collection('users').doc(decoded.uid);
@@ -52,6 +60,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       });
     };
     const [orders,tickets,donations,topups] = await Promise.all([collect('orders'),collect('tickets'),collect('donations'),collect('topups')]);
-    return res.status(200).json({ isOwner: owner, balance: Number(profile.balance || 0), accountCode: profile.tnCode || '', loginMethod: profile.loginMethod || 'admin', email: profile.email || '', orders, tickets, donations, topups });
+    return res.status(200).json({ isOwner: owner, balance: Number(profile.balance || 0), accountCode: profile.tnCode || '', loginMethod: String(profile.loginMethod || ''), email: profile.email || '', orders, tickets, donations, topups });
   } catch (e) { return fail(res, e, 401); }
 }
