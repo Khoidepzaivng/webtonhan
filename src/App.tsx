@@ -759,7 +759,7 @@ function ReceiptAICheck({ topups, onUpdated }: { topups: Topup[]; onUpdated: (t:
   };
   return <section className="neon-card mt-4 p-4">
     <div className="flex items-center gap-2"><ShieldCheck className="h-6 w-6 text-cyan-300"/><h3 className="font-display text-xl font-extrabold">AI kiểm tra nạp tiền</h3></div>
-    <p className="mt-1 text-xs text-violet-200">Tải ảnh biên lai lên để NVIDIA AI đọc nội dung, đối chiếu mã yêu cầu và số tiền. AI chỉ đưa ra cảnh báo; shop vẫn phải xác minh tiền thực nhận.</p>
+    <p className="mt-1 text-xs text-violet-200">Tải ảnh biên lai lên để NVIDIA AI đọc nội dung, đối chiếu mã yêu cầu và số tiền. AI chỉ đọc và đối chiếu thông tin trên ảnh; ảnh không chứng minh tiền đã vào ngân hàng. Admin phải xác minh giao dịch thực nhận trước khi cộng ví.</p>
     <label className="mt-3 block text-sm font-semibold">Yêu cầu nạp cần kiểm tra
       <select value={target} onChange={e=>setTarget(e.target.value)} className="mt-1 w-full rounded-xl border border-violet-500/70 bg-[#100832] px-3 py-3 text-white">
         <option value="">Chọn yêu cầu nạp</option>
