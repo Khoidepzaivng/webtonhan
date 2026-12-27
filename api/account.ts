@@ -37,6 +37,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const profileSnap = adminSession ? null : await userRef.get();
     if (!adminSession && !profileSnap?.exists) return res.status(404).json({ error: 'Chưa khởi tạo hồ sơ tài khoản.' });
     const profile = profileSnap?.data() || {};
+    if (req.query.action === 'status' && !adminSession) {
+      return res.status(200).json({ balance: Number(profile.balance || 0), accountCode: String(profile.tnCode || '') });
+    }
     const owner = adminSession || isAdmin(decoded.uid);
     const collect = async (name: string) => {
       const q = owner ? await store.collection(name).orderBy('createdAt','desc').limit(150).get() : await userRef.collection(name).orderBy('createdAt','desc').limit(100).get();
