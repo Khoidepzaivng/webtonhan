@@ -9,7 +9,7 @@ import {
 import { auth, googleProvider } from "./firebase";
 import { SHOP_SERVICES, type ShopCategory, type ShopService } from "../shared/catalog.js";
 import { signInWithPopup, signInWithEmailAndPassword, sendPasswordResetEmail, signOut, setPersistence, browserLocalPersistence, browserSessionPersistence } from "firebase/auth";
-import { ensureAccount, getAccount, getWalletStatus, listDonations, createTopup, createOrder, createSupport, createDonation, approveTopup, type AccountData, type Donation, type Order, type Topup } from "./api";
+import { ensureAccount, getAccount, getWalletStatus, listDonations, createTopup, createOrder, createSupport, createDonation, analyzeTopupReceipt, approveTopup, type AccountData, type Donation, type Order, type Topup } from "./api";
 import "./index.css";
 import heroUrl from "./assets/c08c1373c12dda61-image_dbcd84b204ac.webp";
 import swordsUrl from "./assets/c71f09f621d2c609-image_0abc38409f05.webp";
@@ -686,6 +686,7 @@ function TopupView({ balance, topups, accountCode, displayName, onCreated }: {
           <li><strong className="text-amber-300">Bước 3:</strong> Admin nhận tiền sẽ cộng số dư vào đúng mã TN của bạn, mua gì cũng trừ số dư.</li>
         </ol>
 
+        <ReceiptAICheck topups={topups} onUpdated={onCreated} />
         {err && <p className="pop mt-3 rounded-xl border border-red-400/70 bg-red-500/15 px-3 py-2 text-sm font-semibold text-red-200">{err}</p>}
         {done && (
           <div className="pop mt-3 rounded-xl border border-emerald-400/70 bg-emerald-500/15 px-3 py-3 text-sm font-semibold leading-relaxed text-emerald-100">
@@ -728,6 +729,52 @@ function TopupView({ balance, topups, accountCode, displayName, onCreated }: {
       )}
     </main>
   );
+}
+
+
+function ReceiptAICheck({ topups, onUpdated }: { topups: Topup[]; onUpdated: (t: Topup) => void }) {
+  const [target, setTarget] = useState(topups.find(t => t.status === "cho-xac-nhan")?.id || "");
+  const [file, setFile] = useState<File | null>(null);
+  const [preview, setPreview] = useState("");
+  const [result, setResult] = useState("");
+  const [busy, setBusy] = useState(false);
+  const pending = topups.filter(t => t.status === "cho-xac-nhan" || t.status === "ai-review");
+  const analyze = async () => {
+    if (!target) { setResult("Bạn cần tạo hoặc chọn yêu cầu nạp tiền trước."); return; }
+    if (!file) { setResult("Hãy chọn ảnh biên lai chuyển khoản."); return; }
+    if (!/^image\/(png|jpeg|webp)$/.test(file.type) || file.size > 5 * 1024 * 1024) {
+      setResult("Chỉ nhận ảnh PNG, JPG hoặc WEBP tối đa 5 MB."); return;
+    }
+    setBusy(true); setResult("Đang gửi ảnh để NVIDIA AI phân tích...");
+    try {
+      const dataUrl = await new Promise<string>((resolve,reject) => {
+        const reader = new FileReader(); reader.onload=()=>resolve(String(reader.result||"")); reader.onerror=()=>reject(new Error("Không đọc được ảnh."));
+        reader.readAsDataURL(file);
+      });
+      const r = await analyzeTopupReceipt(target, dataUrl);
+      setResult(r.analysis + "\n\nKết luận: " + r.verdict + ". " + (r.note || ""));
+      onUpdated(topups.find(t=>t.id===target)!);
+    } catch(e:any) { setResult(e?.message || "Không thể phân tích ảnh."); }
+    finally { setBusy(false); }
+  };
+  return <section className="neon-card mt-4 p-4">
+    <div className="flex items-center gap-2"><ShieldCheck className="h-6 w-6 text-cyan-300"/><h3 className="font-display text-xl font-extrabold">AI kiểm tra nạp tiền</h3></div>
+    <p className="mt-1 text-xs text-violet-200">Tải ảnh biên lai lên để NVIDIA AI đọc nội dung, đối chiếu mã yêu cầu và số tiền. AI chỉ đưa ra cảnh báo; shop vẫn phải xác minh tiền thực nhận.</p>
+    <label className="mt-3 block text-sm font-semibold">Yêu cầu nạp cần kiểm tra
+      <select value={target} onChange={e=>setTarget(e.target.value)} className="mt-1 w-full rounded-xl border border-violet-500/70 bg-[#100832] px-3 py-3 text-white">
+        <option value="">Chọn yêu cầu nạp</option>
+        {pending.map(t=><option key={t.id} value={t.id}>{t.code} · {fmt(t.amount)} · {t.status==="ai-review"?"Đã gửi AI":"Chờ xác nhận"}</option>)}
+      </select>
+    </label>
+    <label className="mt-3 block rounded-xl border border-dashed border-cyan-400/70 bg-black/30 p-4 text-center text-sm">
+      <span className="block font-bold text-cyan-200">Chọn ảnh chuyển khoản</span>
+      <span className="mt-1 block text-xs text-violet-200">PNG / JPG / WEBP · tối đa 5 MB</span>
+      <input className="mt-3 block w-full text-xs" type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>{const f=e.target.files?.[0]||null;setFile(f);setPreview(f?URL.createObjectURL(f):"");setResult("");}} />
+    </label>
+    {preview && <img src={preview} alt="Ảnh biên lai đã chọn" className="mt-3 max-h-64 w-full rounded-xl border border-violet-500/50 object-contain"/>}
+    <button type="button" onClick={analyze} disabled={busy || !file || !target} className="btn-fire mt-3 w-full rounded-xl px-4 py-3 font-extrabold disabled:opacity-50">{busy?"AI đang phân tích...":"Gửi ảnh cho NVIDIA AI phân tích"}</button>
+    {result && <pre className="mt-3 whitespace-pre-wrap break-words rounded-xl border border-violet-500/50 bg-black/40 p-3 text-xs leading-relaxed text-violet-100">{result}</pre>}
+  </section>;
 }
 
 /* ================= shared bits ================= */
