@@ -1965,23 +1965,21 @@ function ShopAIChat({ onAddToCart, onBuyNow, topups, onRefreshAccount }: {
     if (isReceiptCommand) {
       setDraft("");
       setError("");
-      setMessages((current) => [...current, {
-        role: "user",
-        content,
-        imagePreview: receiptPreview || undefined,
-      }]);
 
       if (!receiptFile) {
+        setMessages((current) => [...current, { role: "user", content }]);
         appendAssistant('Hãy tải ảnh biên lai vào khung chat trước, sau đó gửi đúng câu lệnh "duyệt nạp tiền".');
         return;
       }
       if (!/^image\/(png|jpeg|webp)$/.test(receiptFile.type) || receiptFile.size > 3 * 1024 * 1024) {
+        setMessages((current) => [...current, { role: "user", content, imagePreview: receiptPreview || undefined }]);
         appendAssistant("Ảnh không hợp lệ. Chỉ nhận PNG, JPG hoặc WEBP tối đa 3 MB.");
         return;
       }
       const selectedTopup = pendingTopups.find((t) => t.id === targetTopupId)
         || (pendingTopups.length === 1 ? pendingTopups[0] : undefined);
       if (!selectedTopup) {
+        setMessages((current) => [...current, { role: "user", content, imagePreview: receiptPreview || undefined }]);
         appendAssistant(pendingTopups.length
           ? "Bạn hãy chọn đúng yêu cầu nạp tiền trong danh sách phía trên khung chat, rồi gửi lại câu lệnh."
           : "Bạn chưa có yêu cầu nạp tiền đang chờ xác nhận. Hãy tạo yêu cầu trong mục Nạp tiền trước nhé.");
@@ -1989,8 +1987,11 @@ function ShopAIChat({ onAddToCart, onBuyNow, topups, onRefreshAccount }: {
       }
 
       setBusy(true);
+      let userMessageAdded = false;
       try {
         const imageData = await readImageAsDataUrl(receiptFile);
+        setMessages((current) => [...current, { role: "user", content, imagePreview: imageData }]);
+        userMessageAdded = true;
         const result = await analyzeTopupReceipt(selectedTopup.id, imageData);
         const details = [
           result.analysis,
@@ -2001,6 +2002,9 @@ function ShopAIChat({ onAddToCart, onBuyNow, topups, onRefreshAccount }: {
         setReceiptFile(null);
         await onRefreshAccount();
       } catch (e: any) {
+        if (!userMessageAdded) {
+          setMessages((current) => [...current, { role: "user", content, imagePreview: receiptPreview || undefined }]);
+        }
         appendAssistant(e?.message || "Không thể kiểm tra ảnh biên lai. Bạn thử lại nhé.");
       } finally {
         setBusy(false);
