@@ -344,18 +344,20 @@ export default function App() {
 function SplashView({ onDone }: { onDone: () => void }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   useEffect(() => {
-    // Chỉ chuyển màn hình khi video phát hết; không có nút bỏ qua hoặc bộ hẹn giờ.
-    videoRef.current?.play().catch(() => {
-      // Nếu trình duyệt chặn tự phát, người dùng có thể nhấn trực tiếp vào video để phát.
-    });
+    videoRef.current?.play().catch(() => { /* nút Bỏ qua vẫn dùng được */ });
+    // Video dài 15 giây; nếu mạng chậm làm video kẹt thì vẫn tự vào đăng nhập.
+    const t = setTimeout(onDone, 30000);
+    return () => clearTimeout(t);
   }, []);
 
   return (
     <main className="pop relative flex min-h-[calc(100dvh_-_var(--safe-area-inset-top))] flex-col overflow-hidden bg-[#07031c]">
       <h1 className="sr-only">Đang vào shop Tờ Nhân Gear 5</h1>
+      {/* Nền mờ phía sau để video dọc 9:16 không bị viền đen trống trên màn hình rộng */}
       <img src={loginBgUrl} alt="" aria-hidden
         className="absolute inset-0 h-full w-full scale-110 object-cover object-[center_top] opacity-40 blur-md" />
       <div className="absolute inset-0 bg-[#07031c]/45" />
+      {/* Video màn hình chờ của shop: chạy hết 100% là tự sang đăng nhập */}
       <video
         ref={videoRef}
         src={splashVideoUrl}
@@ -367,10 +369,19 @@ function SplashView({ onDone }: { onDone: () => void }) {
         aria-label="Video màn hình chờ Tờ Nhân Gear 5 Shop — Đang vào shop"
         className="absolute inset-0 h-full w-full object-contain"
       />
-      <div className="pointer-events-none relative mt-auto bg-gradient-to-t from-[#07031c] via-[#07031c]/70 to-transparent px-3 pb-4 pt-10 sm:px-5">
-        <p className="mx-auto w-full max-w-md text-center text-sm font-semibold text-violet-200">
-          Vui lòng xem hết video để tiếp tục đến trang đăng nhập.
-        </p>
+      <div className="relative mt-auto bg-gradient-to-t from-[#07031c] via-[#07031c]/70 to-transparent px-3 pb-4 pt-10 sm:px-5">
+        <div className="mx-auto w-full max-w-md">
+          <button type="button" onClick={onDone}
+            className="btn-fire font-display w-full rounded-2xl px-4 py-3.5 text-xl font-extrabold tracking-wide text-white">
+            Bỏ qua — Vào shop →
+          </button>
+          <p className="mt-3 text-center text-[11px] leading-relaxed text-violet-300">
+            <a href="https://firebase.google.com/docs/auth/web/google-signin" target="_blank" rel="noopener"
+              className="font-semibold text-sky-300 underline underline-offset-4 [overflow-wrap:anywhere]">
+              Authenticate Using Google with JavaScript | Firebase Authentication
+            </a>
+          </p>
+        </div>
       </div>
     </main>
   );
