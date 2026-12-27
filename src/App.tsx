@@ -9,7 +9,7 @@ import {
 import { auth, googleProvider } from "./firebase";
 import { SHOP_SERVICES, type ShopCategory, type ShopService } from "../shared/catalog.js";
 import { signInWithPopup, signInWithEmailAndPassword, sendPasswordResetEmail, signOut, setPersistence, browserLocalPersistence, browserSessionPersistence } from "firebase/auth";
-import { ensureAccount, getAccount, listDonations, createTopup, createOrder, createSupport, createDonation, approveTopup, type AccountData, type Donation, type Order, type Topup } from "./api";
+import { ensureAccount, getAccount, getWalletStatus, listDonations, createTopup, createOrder, createSupport, createDonation, approveTopup, type AccountData, type Donation, type Order, type Topup } from "./api";
 import "./index.css";
 import heroUrl from "./assets/c08c1373c12dda61-image_dbcd84b204ac.webp";
 import swordsUrl from "./assets/c71f09f621d2c609-image_0abc38409f05.webp";
