@@ -1,13 +1,16 @@
 import { cert, getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
+import { getStorage } from 'firebase-admin/storage';
 import { createHash } from 'node:crypto';
 function adminApp() {
   if (getApps().length) return getApps()[0];
   const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
   if (!raw) throw new Error('Thiếu FIREBASE_SERVICE_ACCOUNT_JSON trên Vercel.');
   const serviceAccount = JSON.parse(raw);
-  return initializeApp({ credential: cert(serviceAccount), projectId: process.env.FIREBASE_PROJECT_ID || serviceAccount.project_id });
+  const projectId = process.env.FIREBASE_PROJECT_ID || serviceAccount.project_id;
+  const storageBucket = process.env.FIREBASE_STORAGE_BUCKET || process.env.VITE_FIREBASE_STORAGE_BUCKET || `${projectId}.firebasestorage.app`;
+  return initializeApp({ credential: cert(serviceAccount), projectId, storageBucket });
 }
 export const adminAuth = () => getAuth(adminApp());
 export const db = () => getFirestore(adminApp());
@@ -58,3 +61,5 @@ export function fail(res: any, error: unknown, status = 400) {
   const blocked = /đang bị tạm khóa|bị khóa vĩnh viễn|kết nối mạng này đang bị chặn/i.test(message);
   res.status(blocked ? 403 : status).json({ error: message, code: blocked ? 'ACCOUNT_BLOCKED' : undefined });
 }
+
+export const receiptBucket = () => getStorage(adminApp()).bucket();
