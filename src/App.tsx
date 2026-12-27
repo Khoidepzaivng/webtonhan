@@ -333,6 +333,7 @@ export default function App() {
           ))}
         </div>
       </nav>
+      <ShopAIChat onAddToCart={addToCart} />
       </>
       )}
     </div>
@@ -1768,5 +1769,103 @@ function AccountView(p: {
         <span>Tờ Nhân © 2025</span>
       </p>
     </main>
+  );
+}
+
+
+/* ================= AI SHOP CHAT ================= */
+type AIChatMessage = { role: "user" | "assistant"; content: string; serviceIds?: string[] };
+
+function ShopAIChat({ onAddToCart }: { onAddToCart: (id: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState("");
+  const [messages, setMessages] = useState<AIChatMessage[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  const send = async (text?: string) => {
+    const content = (text ?? draft).trim();
+    if (!content || busy) return;
+    const next = [...messages, { role: "user" as const, content }];
+    setMessages(next);
+    setDraft("");
+    setError("");
+    setBusy(true);
+    try {
+      const user = auth.currentUser;
+      if (!user) throw new Error("Bạn cần đăng nhập để sử dụng trợ lý shop.");
+      const token = await user.getIdToken();
+      const response = await fetch("/api/ai-chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+        body: JSON.stringify({ messages: next.slice(-12).map(({ role, content }) => ({ role, content })) }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "AI đang bận. Bạn thử lại sau nhé.");
+      setMessages([...next, {
+        role: "assistant",
+        content: String(data.reply || "Mình chưa có câu trả lời phù hợp."),
+        serviceIds: Array.isArray(data.serviceIds) ? data.serviceIds.filter((id: string) => SERVICES.some((s) => s.id === id)).slice(0, 3) : [],
+      }]);
+    } catch (e: any) {
+      setError(e?.message || "Không kết nối được với trợ lý AI.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="fixed bottom-24 right-3 z-50 sm:bottom-6 sm:right-6">
+      {open && (
+        <section className="mb-3 flex h-[min(70dvh,560px)] w-[min(92vw,380px)] flex-col overflow-hidden rounded-2xl border border-fuchsia-400/60 bg-[#10072f] shadow-[0_0_35px_rgba(217,70,239,.35)]">
+          <header className="flex items-center gap-3 border-b border-violet-500/50 bg-gradient-to-r from-violet-900 to-fuchsia-900 p-3">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/10"><Sparkles className="h-5 w-5 text-amber-300" /></span>
+            <div className="min-w-0 flex-1">
+              <p className="font-display font-extrabold text-white">Trợ lý AI Tờ Nhân</p>
+              <p className="text-[11px] text-emerald-200">Tư vấn dịch vụ và giá shop</p>
+            </div>
+            <button type="button" aria-label="Đóng chat" onClick={() => setOpen(false)} className="rounded-lg p-2 text-violet-100 hover:bg-white/10"><ChevronDown className="h-5 w-5" /></button>
+          </header>
+          <div className="flex-1 space-y-3 overflow-y-auto p-3">
+            {messages.length === 0 && (
+              <div className="rounded-xl border border-violet-500/40 bg-violet-500/10 p-3 text-sm text-violet-100">
+                <p className="font-bold text-white">Xin chào! Mình có thể giúp gì?</p>
+                <p className="mt-1">Mình có thể tra giá, giải thích dịch vụ và gợi ý món phù hợp theo nhu cầu hoặc ngân sách của bạn.</p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {["Shop có dịch vụ nào dưới 30k?", "Tư vấn cày cấp", "Combo nào tiết kiệm?"].map((q) => (
+                    <button key={q} type="button" onClick={() => send(q)} className="rounded-full border border-fuchsia-400/50 px-2.5 py-1.5 text-xs font-semibold text-pink-200 hover:bg-fuchsia-500/20">{q}</button>
+                  ))}
+                </div>
+              </div>
+            )}
+            {messages.map((m, i) => (
+              <div key={i} className={m.role === "user" ? "ml-7 rounded-2xl rounded-br-sm bg-violet-700/80 p-3 text-sm text-white" : "mr-3 rounded-2xl rounded-bl-sm border border-violet-500/40 bg-white/5 p-3 text-sm text-violet-100"}>
+                <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{m.content}</p>
+                {m.role === "assistant" && (m.serviceIds ?? []).length > 0 && (
+                  <div className="mt-3 space-y-2">
+                    {m.serviceIds!.map((id) => {
+                      const svc = SERVICES.find((s) => s.id === id)!;
+                      return <div key={id} className="flex items-center gap-2 rounded-xl border border-amber-400/40 bg-amber-400/10 p-2">
+                        <div className="min-w-0 flex-1"><p className="text-xs font-bold text-white">{svc.name}</p><p className="text-xs font-extrabold text-amber-300">{fmt(svc.price)}</p></div>
+                        <button type="button" onClick={() => onAddToCart(id)} className="shrink-0 rounded-lg bg-fuchsia-600 px-2.5 py-2 text-xs font-bold text-white">Thêm</button>
+                      </div>;
+                    })}
+                  </div>
+                )}
+              </div>
+            ))}
+            {busy && <p className="mr-8 rounded-xl bg-white/5 p-3 text-xs text-violet-200"><span className="animate-pulse">AI đang xem danh mục shop…</span></p>}
+            {error && <p className="rounded-xl border border-red-400/40 bg-red-500/10 p-2 text-xs text-red-200">{error}</p>}
+          </div>
+          <form onSubmit={(e) => { e.preventDefault(); void send(); }} className="flex items-center gap-2 border-t border-violet-500/40 p-3">
+            <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Hỏi giá hoặc dịch vụ..." maxLength={500} className="min-w-0 flex-1 rounded-xl border border-violet-500/50 bg-black/30 px-3 py-2.5 text-sm text-white outline-none placeholder:text-violet-300 focus:border-fuchsia-400" />
+            <button type="submit" disabled={!draft.trim() || busy} aria-label="Gửi tin nhắn" className="rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 p-3 text-white disabled:opacity-40"><Send className="h-4 w-4" /></button>
+          </form>
+        </section>
+      )}
+      <button type="button" onClick={() => setOpen((v) => !v)} aria-label={open ? "Đóng trợ lý AI" : "Mở trợ lý AI"} className="ml-auto flex items-center gap-2 rounded-full border border-fuchsia-300/70 bg-gradient-to-r from-violet-700 to-fuchsia-600 px-4 py-3 font-extrabold text-white shadow-[0_0_24px_rgba(217,70,239,.55)]">
+        <Sparkles className="h-5 w-5 text-amber-300" /> <span>{open ? "Đóng AI" : "Hỏi AI"}</span>
+      </button>
+    </div>
   );
 }
