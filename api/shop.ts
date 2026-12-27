@@ -32,7 +32,17 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (!Number.isInteger(amount)||amount<10000||amount>100000000) throw new Error('Số tiền nạp không hợp lệ.');
       if (!name || !contact) throw new Error('Vui lòng nhập tên và số Zalo để shop xác nhận nạp tiền.');
       const id=store.collection('topups').doc().id;
-      const doc=await saveForUser(uid,'topups',id,{code:shortCode('NAP'),tnCode:profile.tnCode,name,contact,amount,status:'cho-xac-nhan',createdAt:stamp()});
+      const requestCode=`TN-${Math.random().toString(36).slice(2,8).toUpperCase()}`;
+      const doc=await saveForUser(uid,'topups',id,{code:requestCode,tnCode:profile.tnCode,name,contact,amount,status:'cho-xac-nhan',createdAt:stamp()});
+      // Email is sent server-side; missing provider config never blocks the customer's top-up request.
+      const mailKey=process.env.RESEND_API_KEY;
+      if(mailKey){
+        const base=(process.env.APP_URL||'https://webtonhan.vercel.app').replace(/\/$/,'');
+        const adminUrl=base+'/adminonggiabatcoctrecon%40webtonhan/?topup='+encodeURIComponent(id);
+        const html=`<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;color:#172033"><h2>ROYAL GAMING · Yêu cầu nạp tiền mới</h2><p>Mã yêu cầu: <b>${requestCode}</b></p><p>Mã tài khoản: <b>${String(profile.tnCode||'')}</b></p><p>Khách hàng: ${name.replace(/[&<>"]/g,'')}</p><p>Liên hệ: ${contact.replace(/[&<>"]/g,'')}</p><p>Số tiền: <b>${amount.toLocaleString('vi-VN')}đ</b></p><p>Trạng thái: Chờ xác nhận</p><p><a href="${adminUrl}">Mở phiên kiểm tra yêu cầu trong Admin</a></p><p>Chỉ xác nhận sau khi tự kiểm tra giao dịch đã vào tài khoản nhận tiền.</p></div>`;
+        try{const mail=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+mailKey,'Content-Type':'application/json'},body:JSON.stringify({from:process.env.RESEND_FROM_EMAIL||'ROYAL GAMING <onboarding@resend.dev>',to:['Nhanlam09ghj@gmail.com'],subject:'[ROYAL GAMING] Nạp tiền mới · '+requestCode,html})});if(!mail.ok)console.error('Topup email failed',mail.status,await mail.text());}
+        catch(mailError){console.error('Topup email error',mailError);}
+      }
       return res.status(200).json(doc);
     }
     if (b.action==='order') {
