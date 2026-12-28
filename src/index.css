@@ -77,3 +77,62 @@ input:focus,textarea:focus,select:focus{border-color:#d8b66c!important;box-shado
   #root nav.fixed button{font-size:10px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+
+/* Separate desktop navigation from the compact mobile experience. */
+@media (min-width: 1024px) {
+  #root .shop-shell {
+    max-width: 1240px;
+    margin-left: max(250px, calc((100vw - 1240px) / 2 + 250px));
+    margin-right: auto;
+    padding: 22px 32px 56px;
+  }
+  #root .shop-nav {
+    inset: 0 auto 0 0;
+    width: 224px;
+    padding: 24px 14px;
+    border-right: 1px solid rgba(230,189,105,.22);
+    background: rgba(7,12,21,.96);
+    backdrop-filter: blur(22px);
+  }
+  #root .shop-nav-inner {
+    width: 100%;
+    max-width: none;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 12px;
+    border-radius: 20px;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+  }
+  #root .shop-nav button {
+    min-height: 54px;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 14px;
+    padding: 12px 14px;
+    text-align: left;
+    font-size: 14px;
+  }
+  #root .shop-nav button svg { width: 21px; height: 21px; }
+  #root header.relative.-mx-3 {
+    height: 340px;
+    border-radius: 22px;
+    margin-left: 0;
+    margin-right: 0;
+  }
+  #root .shop-shell > section.neon-card.pop {
+    margin-top: 18px;
+    padding: 20px;
+  }
+}
+@media (min-width: 641px) and (max-width: 1023px) {
+  #root .shop-shell { max-width: 900px; padding-left: 24px; padding-right: 24px; }
+  #root .shop-nav-inner { max-width: 900px; }
+}
+@media (max-width: 1023px) {
+  #root .shop-nav { inset-inline: 0; bottom: 0; }
+}
