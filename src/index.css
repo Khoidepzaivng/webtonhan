@@ -83,7 +83,7 @@ input:focus,textarea:focus,select:focus{border-color:#d8b66c!important;box-shado
 @media (min-width: 1024px) {
   #root .shop-shell {
     max-width: 1240px;
-    margin-left: max(250px, calc((100vw - 1240px) / 2 + 250px));
+    margin-left: max(250px, calc((100vw - 1240px) / 2 + 112px));
     margin-right: auto;
     padding: 22px 32px 56px;
   }
