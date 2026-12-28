@@ -96,7 +96,10 @@ export default function App() {
   useEffect(() => {
     if (phase !== "shop" || !auth.currentUser) return;
     let alive = true;
+    let checking = false;
     const checkAccessAndWallet = async () => {
+      if (checking || document.visibilityState === "hidden") return;
+      checking = true;
       try {
         const status = await getWalletStatus();
         if (alive) setAccount((current) => current ? { ...current, balance: status.balance, accountCode: status.accountCode || current.accountCode } : current);
@@ -107,11 +110,23 @@ export default function App() {
           setPhase("login");
           await signOut(auth).catch(() => {});
         }
+      } finally {
+        checking = false;
       }
     };
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === "visible") checkAccessAndWallet();
+    };
     const timer = window.setInterval(checkAccessAndWallet, 5000);
+    window.addEventListener("focus", refreshWhenVisible);
+    document.addEventListener("visibilitychange", refreshWhenVisible);
     checkAccessAndWallet();
-    return () => { alive = false; window.clearInterval(timer); };
+    return () => {
+      alive = false;
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refreshWhenVisible);
+      document.removeEventListener("visibilitychange", refreshWhenVisible);
+    };
   }, [phase]);
   const go = (t: Tab) => { setTab(t); window.scrollTo({ top: 0 }); };
   const addToCart = (id: string) => {
@@ -217,7 +232,7 @@ export default function App() {
         <LoginView onEnter={enterShop} />
       ) : (
       <>
-      <div className="mx-auto w-full max-w-3xl px-3 pb-32 sm:px-5">
+      <div className="shop-shell mx-auto w-full max-w-3xl px-3 pb-32 sm:px-5">
         {/* ===== HERO ===== */}
         <header className="relative -mx-3 sm:-mx-5">
           <img src={heroUrl} alt="ROYAL GAMING — gaming services" className="h-52 w-full object-cover object-[center_30%] sm:h-72" />
@@ -347,8 +362,8 @@ export default function App() {
       </div>
 
       {/* ===== BOTTOM NAV ===== */}
-      <nav className="fixed inset-x-0 bottom-0 z-40 px-2 pb-2" aria-label="Điều hướng chính">
-        <div className="mx-auto grid max-w-3xl grid-cols-5 gap-1 rounded-2xl border border-violet-500/70 bg-[#0a0430]/95 p-1.5 shadow-[0_-6px_30px_rgba(139,43,255,.45)] backdrop-blur">
+      <nav className="shop-nav fixed inset-x-0 bottom-0 z-40 px-2 pb-2" aria-label="Điều hướng chính">
+        <div className="shop-nav-inner mx-auto grid max-w-3xl grid-cols-5 gap-1 rounded-2xl border border-violet-500/70 bg-[#0a0430]/95 p-1.5 shadow-[0_-6px_30px_rgba(139,43,255,.45)] backdrop-blur">
           {([
             { id: "home", label: "Trang chủ", icon: Home },
             { id: "cats", label: "Danh mục", icon: LayoutGrid },
