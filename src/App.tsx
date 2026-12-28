@@ -866,7 +866,7 @@ function ServiceCard({ svc, added, onAdd, onBuy }: { svc: Service; added: boolea
         <Icon className="floaty h-14 w-14" style={{ color: cat.color, filter: `drop-shadow(0 0 12px ${cat.color})` }} />
       </div>
       <h3 className="font-display mt-2.5 text-base font-bold leading-snug [overflow-wrap:anywhere]">{svc.name}</h3>
-      <p className="mt-0.5 text-xs text-[var(--muted)]">{svc.desc}</p>
+      <p className="mt-0.5 text-xs text-[var(--muted)]">{svc.desc}</p>\n      <p className="rg-service-meta">Thời gian và điều kiện hỗ trợ được xác nhận theo từng đơn.</p>
       <p className="mt-1 text-[11px] font-semibold" style={{ color: cat.color }}>{cat.name}</p>
       <p className="font-display mt-auto pt-2 text-xl font-extrabold text-pink-400 drop-shadow-[0_0_10px_rgba(255,46,166,.5)]">
         {fmt(svc.price)}
@@ -963,7 +963,7 @@ function HomeView(p: {
               </button>
             }
           >
-            Sản phẩm <span className="title-grad">nổi bật</span> <Flame className="h-7 w-7 text-orange-500" />
+            Dịch vụ <span className="title-grad">nổi bật</span> <Flame className="h-7 w-7 text-orange-500" />
           </SectionTitle>
           <ServiceGrid list={FEATURED} addedId={p.addedId} addToCart={p.addToCart} buyNow={p.buyNow} />
 
