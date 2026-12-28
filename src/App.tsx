@@ -1296,7 +1296,7 @@ function SupportView({ onSent }: { onSent: () => void }) {
 
   const channels = [
     { id: "zalo", name: "Zalo Hỗ Trợ", sub: "Chat nhanh 24/7", badge: "Z", cls: "from-sky-500 to-blue-600", note: "Nhắn Zalo qua số " + HOTLINE + " — shop phản hồi nhanh nhất ở đây." },
-    { id: "fb", name: "Facebook", sub: "ROYAL GAMING", badge: "f", cls: "from-blue-600 to-blue-800", note: "Tìm fanpage “Tờ Nhân - Gear 5 Shop” trên Facebook để nhắn cho shop." },
+    { id: "fb", name: "Facebook", sub: "ROYAL GAMING", badge: "f", cls: "from-blue-600 to-blue-800", note: "Tìm fanpage “ROYAL GAMING” trên Facebook để nhắn cho shop." },
     { id: "discord", name: "Discord", sub: "Cộng đồng Blox Fruits", badge: "◉", cls: "from-indigo-500 to-violet-700", note: "Vào cộng đồng Discord Blox Fruits của shop để hỏi đáp cùng anh em." },
     { id: "hotline", name: "Hotline", sub: HOTLINE, badge: "☎", cls: "from-emerald-500 to-green-700", note: "Gọi trực tiếp " + HOTLINE + " khi cần gấp." },
   ];
@@ -1583,7 +1583,7 @@ function AccountView(p: {
       <section className="neon-card mt-4 p-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <div className="flex min-w-0 flex-1 items-center gap-3">
-            <img src={avatarUrl} alt="Ảnh đại diện Tờ Nhân" className="h-20 w-20 shrink-0 rounded-full border-[3px] border-fuchsia-400 object-cover shadow-[0_0_24px_rgba(255,46,166,.8)]" />
+            <img src={avatarUrl} alt="Ảnh đại diện ROYAL GAMING" className="h-20 w-20 shrink-0 rounded-full border-[3px] border-fuchsia-400 object-cover shadow-[0_0_24px_rgba(255,46,166,.8)]" />
             <div className="min-w-0">
               <p className="text-xs text-[var(--muted)]">Xin chào,</p>
               <p className="font-display flex items-center gap-1.5 text-2xl font-extrabold leading-tight">
@@ -1594,7 +1594,7 @@ function AccountView(p: {
                 <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400" /> Đang hoạt động
               </span>
               <span className="ml-1.5 mt-1 inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-gradient-to-r from-amber-500 to-orange-500 px-2.5 py-0.5 text-[11px] font-extrabold text-black">
-                <Crown className="h-3.5 w-3.5 shrink-0" /> VIP · Gear 5 Shop
+                <Crown className="h-3.5 w-3.5 shrink-0" /> VIP · ROYAL GAMING
               </span>
             </div>
           </div>
@@ -1739,7 +1739,7 @@ function AccountView(p: {
               <div className="neon-card pop mt-2 p-4 text-sm leading-relaxed">
                 <p><strong>Shop:</strong> ROYAL GAMING — Gaming Services</p>
                 <p className="mt-1"><strong>Hotline / Zalo:</strong> {HOTLINE}</p>
-                <p className="mt-1"><strong>Facebook:</strong> Tờ Nhân - Gear 5 Shop</p>
+                <p className="mt-1"><strong>Facebook:</strong> ROYAL GAMING</p>
                 <p className="mt-1 text-[var(--muted)]">Khi đặt đơn, nhớ nhập đúng ID tài khoản Roblox để shop cày đúng acc.</p>
               </div>
             )}
