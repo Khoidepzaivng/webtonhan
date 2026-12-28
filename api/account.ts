@@ -3,6 +3,9 @@ import { db, fail, isAdmin, requireUser } from './_lib/firebaseAdmin.js';
 import { hasAdminSession } from './_lib/adminSession.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+  res.setHeader('Pragma', 'no-cache');
+  res.setHeader('Expires', '0');
   try {
     // Customer requests always carry a Firebase Bearer token and must be authorized by UID.
     // Only the standalone Admin Control Panel request (no customer Bearer token) may use the
