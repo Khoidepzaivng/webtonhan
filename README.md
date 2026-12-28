@@ -1,4 +1,4 @@
-# Tờ Nhân – Gear 5 Shop (Vercel + Firebase)
+# ROYAL GAMING (Vercel + Firebase)
 
 Bản Vite/React hoàn chỉnh được chuyển từ mã nguồn shop hiện có. Giữ giao diện, hiệu ứng video loading, hình ảnh, 4 danh mục và toàn bộ 28 dịch vụ/giá gốc.
 
