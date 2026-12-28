@@ -733,6 +733,14 @@ function ReceiptAICheck({ topups, onUpdated }: { topups: Topup[]; onUpdated: (t:
   const [result, setResult] = useState("");
   const [busy, setBusy] = useState(false);
   const pending = topups.filter(t => t.status === "cho-xac-nhan" || t.status === "ai-review");
+
+  // Top-up data arrives asynchronously; keep the selection in sync after it loads.
+  useEffect(() => {
+    if (!pending.some(t => t.id === target)) {
+      setTarget(pending[0]?.id || "");
+    }
+  }, [topups, target]);
+
   const analyze = async () => {
     if (!target) { setResult("Bạn cần tạo hoặc chọn yêu cầu nạp tiền trước."); return; }
     if (!file) { setResult("Hãy chọn ảnh biên lai chuyển khoản."); return; }
@@ -768,7 +776,7 @@ function ReceiptAICheck({ topups, onUpdated }: { topups: Topup[]; onUpdated: (t:
       <input className="mt-3 block w-full text-xs" type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>{const f=e.target.files?.[0]||null;setFile(f);setPreview(f?URL.createObjectURL(f):"");setResult("");}} />
     </label>
     {preview && <img src={preview} alt="Ảnh biên lai đã chọn" className="mt-3 max-h-64 w-full rounded-xl border border-violet-500/50 object-contain"/>}
-    <button type="button" onClick={analyze} disabled={busy || !file || !target} className="btn-fire mt-3 w-full rounded-xl px-4 py-3 font-extrabold disabled:opacity-50">{busy?"AI đang phân tích...":"Gửi ảnh cho NVIDIA AI phân tích"}</button>
+    <button type="button" onClick={analyze} disabled={busy} className="btn-fire mt-3 w-full rounded-xl px-4 py-3 font-extrabold text-[#17130b] disabled:cursor-wait disabled:opacity-60">{busy?"AI đang phân tích...":"Gửi ảnh cho NVIDIA AI phân tích"}</button>
     {result && <pre className="mt-3 whitespace-pre-wrap break-words rounded-xl border border-violet-500/50 bg-black/40 p-3 text-xs leading-relaxed text-violet-100">{result}</pre>}
   </section>;
 }
