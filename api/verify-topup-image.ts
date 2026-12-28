@@ -42,7 +42,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     let bucket: ReturnType<typeof receiptBucket> | null = null;
     let object: any = null;
     let objectPath = '';
-    let storageWarning = '';
     let storageErrorCode = '';
     try {
       bucket = receiptBucket();
@@ -65,7 +64,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       bucket = null;
       object = null;
       objectPath = '';
-      storageWarning = ' Firebase Storage chưa sẵn sàng nên ảnh không được lưu cho Admin xem lại.';
     }
 
     let analysis = '';
@@ -118,7 +116,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     // that funds arrived; only the Admin's bank statement can authorize wallet credit.
     const savedPath = objectPath;
 
-    const receiptAI = { analysis, verdict, model: key ? MODEL : 'not-configured', reviewedAt: now, imageDeleted };
+    const receiptAI = { analysis, verdict, model: key ? MODEL : 'not-configured', reviewedAt: now };
     const update = {
       status: 'ai-review',
       receiptAI,
@@ -126,7 +124,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       receiptMimeType: savedPath ? mime : '',
       receiptImageAvailable: Boolean(savedPath),
       receiptUploadedAt: now,
-      receiptDeletedAt: imageDeleted ? now : '',
+      receiptDeletedAt: '',
     };
     await ref.set(update, { merge: true });
     await store.collection('users').doc(user.uid).collection('topups').doc(topupId).set(update, { merge: true });
