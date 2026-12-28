@@ -627,119 +627,119 @@ function TopupView({ balance, topups, accountCode, displayName, onCreated }: {
     try {
       const t = await createTopup({ name: name.trim(), contact: contact.trim(), amount: finalAmount });
       setDone(t); onCreated(t);
-    } catch { setErr("Chưa tạo được yêu cầu nạp. Thử lại nhé."); }
+    } catch (e: any) { setErr(e?.message || "Chưa tạo được yêu cầu nạp. Thử lại nhé."); }
     finally { setBusy(false); }
   };
 
   return (
-    <main className="pop">
-      <div className="mt-4 flex flex-wrap items-center gap-3">
-        <span className="flex h-14 w-14 items-center justify-center rounded-2xl border border-amber-400/70 bg-amber-500/20 shadow-[0_0_18px_rgba(255,184,0,.5)]">
-          <Wallet className="h-7 w-7 text-amber-300" />
-        </span>
-        <div className="min-w-0 flex-1">
-          <h2 className="font-display text-3xl font-extrabold leading-none">Nạp Tiền <span className="title-grad">Vào Ví</span> <Sparkles className="inline h-5 w-5 text-amber-300" /></h2>
-          <p className="mt-1 text-sm text-[var(--muted)]">Liên hệ admin bên Zalo, gửi mã TN của bạn để admin cộng tiền</p>
+    <main className="pop space-y-4">
+      <section className="relative overflow-hidden rounded-[28px] border border-amber-300/35 bg-[radial-gradient(circle_at_85%_10%,rgba(245,190,90,.25),transparent_38%),linear-gradient(135deg,#172235,#090f1b_72%)] p-5 shadow-[0_24px_70px_rgba(0,0,0,.38)] sm:p-7">
+        <div className="pointer-events-none absolute -right-12 -top-16 h-48 w-48 rounded-full border border-amber-200/10" />
+        <div className="pointer-events-none absolute -right-4 -top-8 h-32 w-32 rounded-full border border-amber-200/10" />
+        <div className="relative">
+          <span className="inline-flex items-center gap-2 rounded-full border border-amber-200/35 bg-amber-200/10 px-3 py-1 text-[10px] font-black tracking-[.22em] text-amber-100">ROYAL GAMING · SECURE WALLET</span>
+          <h2 className="mt-4 font-display text-3xl font-black leading-tight text-white sm:text-4xl">Nạp tiền <span className="title-grad">vào ví</span></h2>
+          <p className="mt-2 max-w-xl text-sm leading-relaxed text-slate-300">Nạp một lần, dùng số dư để thanh toán nhanh cho các đơn hàng trong ROYAL GAMING.</p>
+          <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="rounded-2xl border border-white/10 bg-black/25 p-4 backdrop-blur">
+              <p className="text-[10px] font-bold tracking-[.2em] text-slate-400">SỐ DƯ HIỆN TẠI</p>
+              <p className="mt-1 font-display text-3xl font-black text-amber-300">{fmt(balance)}</p>
+              <p className="mt-1 text-xs text-slate-400">Số dư đồng bộ theo tài khoản của bạn</p>
+            </div>
+            <div className="rounded-2xl border border-amber-200/20 bg-amber-200/[.07] p-4">
+              <p className="text-[10px] font-bold tracking-[.2em] text-amber-100/70">MÃ TÀI KHOẢN</p>
+              <p className="mt-1 font-display text-2xl font-black tracking-wider text-white">{accountCode || "TN-••••••"}</p>
+              <p className="mt-1 text-xs text-slate-300">Dùng mã này để admin nhận diện tài khoản nạp.</p>
+            </div>
+          </div>
         </div>
+      </section>
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(280px,.85fr)]">
+        <section className="neon-card overflow-hidden p-4 sm:p-5">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <p className="text-[10px] font-black tracking-[.2em] text-amber-200/70">01 · PAYMENT QR</p>
+              <h3 className="mt-1 font-display text-xl font-extrabold text-white">Quét mã để chuyển khoản</h3>
+            </div>
+            <span className="rounded-full border border-emerald-300/30 bg-emerald-300/10 px-3 py-1 text-[10px] font-bold text-emerald-200">QR nhận tiền</span>
+          </div>
+          <div className="mt-4 rounded-3xl bg-gradient-to-br from-blue-700 via-blue-800 to-indigo-950 p-3 shadow-[0_18px_42px_rgba(29,78,216,.25)]">
+            <div className="rounded-2xl bg-white p-3">
+              <img src="/payment-qr.png" alt="Mã QR chuyển khoản ROYAL GAMING" className="mx-auto block aspect-square w-full max-w-[300px] object-contain" />
+            </div>
+          </div>
+          <p className="mt-3 text-center text-xs leading-relaxed text-slate-300">Mở ứng dụng ngân hàng, quét mã QR phía trên và kiểm tra kỹ thông tin người nhận trước khi xác nhận chuyển khoản.</p>
+          <div className="mt-3 rounded-xl border border-amber-300/25 bg-amber-300/[.07] p-3 text-xs leading-relaxed text-amber-100">
+            <strong>Lưu ý:</strong> QR này là mã nhận tiền, không phải biên lai. Sau khi chuyển khoản, hãy tải ảnh biên lai giao dịch ở phần AI bên dưới để NVIDIA AI hỗ trợ đối chiếu.
+          </div>
+        </section>
+
+        <section className="neon-card p-4 sm:p-5">
+          <p className="text-[10px] font-black tracking-[.2em] text-amber-200/70">02 · CREATE REQUEST</p>
+          <h3 className="mt-1 font-display text-xl font-extrabold text-white">Tạo yêu cầu nạp</h3>
+          <p className="mt-1 text-xs leading-relaxed text-slate-400">Chọn số tiền, điền thông tin rồi gửi yêu cầu để theo dõi giao dịch.</p>
+          <div className="mt-4 grid grid-cols-2 gap-2">
+            {[20000,50000,100000,200000].map(a=>(
+              <button key={a} type="button" onClick={()=>{setAmount(a);setCustom("");}}
+                className={`rounded-xl border px-3 py-3 text-sm font-extrabold transition ${!custom&&amount===a?"chip-active border-amber-300 text-amber-100":"border-white/10 bg-black/25 text-slate-200 hover:border-amber-200/50"}`}>
+                {fmt(a)}
+              </button>
+            ))}
+          </div>
+          <label className="mt-3 block text-sm font-semibold text-slate-200">Số tiền khác
+            <input value={custom} onChange={e=>setCustom(e.target.value)} inputMode="numeric" placeholder="Nhập số tiền (VND)"
+              className="mt-1.5 w-full rounded-xl border border-white/10 bg-black/30 px-3 py-3 text-sm text-white placeholder:text-slate-500"/>
+          </label>
+          <label className="mt-3 block text-sm font-semibold text-slate-200">Tên người nạp *
+            <input value={name} onChange={e=>setName(e.target.value)} placeholder="Tên của bạn"
+              className="mt-1.5 w-full rounded-xl border border-white/10 bg-black/30 px-3 py-3 text-sm text-white placeholder:text-slate-500"/>
+          </label>
+          <label className="mt-3 block text-sm font-semibold text-slate-200">Số Zalo liên hệ *
+            <input value={contact} onChange={e=>setContact(e.target.value)} placeholder="Số điện thoại Zalo" inputMode="tel"
+              className="mt-1.5 w-full rounded-xl border border-white/10 bg-black/30 px-3 py-3 text-sm text-white placeholder:text-slate-500"/>
+          </label>
+          <div className="mt-4 rounded-xl border border-white/10 bg-black/20 p-3 text-xs leading-relaxed text-slate-300">
+            <p><strong className="text-amber-200">Quy trình:</strong> Tạo yêu cầu → chuyển khoản theo QR → gửi biên lai cho AI → admin xác nhận tiền thực nhận.</p>
+            <p className="mt-1.5 text-slate-400">Nạp tối thiểu 10.000đ. AI chỉ hỗ trợ đọc và đối chiếu ảnh, không tự cộng tiền vào ví.</p>
+          </div>
+          {err && <p className="mt-3 rounded-xl border border-red-400/30 bg-red-500/10 p-3 text-sm text-red-200">{err}</p>}
+          <button type="button" onClick={submit} disabled={busy}
+            className="btn-fire mt-4 flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3.5 font-extrabold text-[#17130b] disabled:opacity-60">
+            <Wallet className="h-5 w-5"/>{busy?"Đang tạo yêu cầu…":"Tạo yêu cầu nạp "+fmt(finalAmount)}
+          </button>
+          {done && <div className="mt-3 rounded-xl border border-emerald-300/30 bg-emerald-300/10 p-3 text-sm leading-relaxed text-emerald-100">
+            <strong>Đã tạo yêu cầu {done.code}</strong><br/>Số tiền: {fmt(done.amount)}. Hãy dùng mã yêu cầu này khi gửi biên lai để admin đối chiếu.
+          </div>}
+        </section>
       </div>
 
-      <section className="neon-card relative mt-3 overflow-hidden p-4">
-        <img src={ticketUrl} alt="Rương quà và xu vàng" className="absolute inset-y-0 right-0 h-full w-2/5 object-cover opacity-70" />
-        <div className="absolute inset-0 bg-gradient-to-r from-[#160a45] via-[#160a45]/85 to-transparent" />
-        <div className="relative">
-          <p className="text-xs font-bold tracking-widest text-violet-200">SỐ DƯ VÍ CỦA BẠN</p>
-          <p className="font-display mt-1 text-[clamp(2rem,9vw,3rem)] font-extrabold leading-none text-amber-400 drop-shadow-[0_0_16px_rgba(255,184,0,.6)]">
-            {fmt(balance)}
-          </p>
-          <p className="mt-1.5 text-xs text-violet-100">Dùng số dư này thanh toán ngay trong giỏ hàng, khỏi chuyển khoản từng đơn.</p>
+      <section className="neon-card p-4 sm:p-5">
+        <div className="flex items-center gap-3">
+          <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-cyan-300/30 bg-cyan-300/10"><Sparkles className="h-6 w-6 text-cyan-200"/></span>
+          <div><p className="text-[10px] font-black tracking-[.2em] text-cyan-100/70">03 · NVIDIA VISION</p><h3 className="font-display text-xl font-extrabold text-white">Gửi biên lai cho NVIDIA AI phân tích</h3></div>
         </div>
+        <p className="mt-2 text-xs leading-relaxed text-slate-400">Chọn yêu cầu nạp đang chờ, sau đó tải ảnh biên lai giao dịch (không tải ảnh QR nhận tiền) để AI đọc số tiền và nội dung chuyển khoản.</p>
+        <ReceiptAICheck topups={topups} onUpdated={onCreated}/>
       </section>
 
-      <section className="neon-card mt-3 p-4">
-        <div className="mb-4 rounded-2xl border border-amber-400/70 bg-amber-500/10 px-3 py-3 text-center">
-          <p className="text-[11px] font-bold tracking-widest text-violet-200">MÃ TÀI KHOẢN CỦA BẠN</p>
-          <p className="font-display mt-0.5 text-3xl font-extrabold tracking-wider text-amber-300">
-            {accountCode || "TN-••••••"}
-          </p>
-          <p className="mt-1 text-xs leading-relaxed text-violet-100">
-            {accountCode
-              ? "Gửi mã này cho admin bên Zalo khi yêu cầu nạp tiền, admin sẽ cộng vào đúng tài khoản của bạn."
-              : "Đăng nhập bằng Google hoặc Email để nhận mã TN riêng, rồi gửi mã đó cho admin bên Zalo khi nạp tiền."}
-          </p>
-        </div>
-        <p className="font-display text-lg font-extrabold">Chọn số tiền nạp</p>
-        <div className="mt-2.5 grid grid-cols-4 gap-2">
-          {[20000, 50000, 100000, 200000].map((a) => (
-            <button key={a} type="button" onClick={() => { setAmount(a); setCustom(""); }}
-              className={`rounded-xl border border-violet-500/70 bg-black/40 px-1 py-2.5 text-sm font-extrabold ${!custom && amount === a ? "chip-active text-pink-200" : ""}`}>
-              {fmt(a)}
-            </button>
-          ))}
-        </div>
-        <label className="mt-3 block text-sm font-semibold">Hoặc nhập số tiền khác
-          <input value={custom} onChange={(e) => setCustom(e.target.value)} inputMode="numeric" placeholder="Ví dụ: 300000"
-            className="mt-1.5 w-full rounded-xl border border-violet-500/70 bg-black/50 px-3 py-3 text-sm text-white placeholder:text-violet-300/70" />
-        </label>
-        <label className="mt-3 block text-sm font-semibold">Tên của bạn *
-          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Tên để shop nhận diện khi nạp…"
-            className="mt-1.5 w-full rounded-xl border border-violet-500/70 bg-black/50 px-3 py-3 text-sm text-white placeholder:text-violet-300/70" />
-        </label>
-        <label className="mt-3 block text-sm font-semibold">Số Zalo của bạn *
-          <input value={contact} onChange={(e) => setContact(e.target.value)} placeholder="Nhập số Zalo để shop xác nhận…" inputMode="tel"
-            className="mt-1.5 w-full rounded-xl border border-violet-500/70 bg-black/50 px-3 py-3 text-sm text-white placeholder:text-violet-300/70" />
-        </label>
-
-        <ol className="mt-4 space-y-1.5 text-sm text-violet-100">
-          <li><strong className="text-amber-300">Bước 1:</strong> Chọn số tiền rồi bấm nút yêu cầu nạp bên dưới.</li>
-          <li><strong className="text-amber-300">Bước 2:</strong> Nhắn admin bên Zalo {HOTLINE}, gửi mã tài khoản <strong className="text-amber-300">{accountCode || "TN-XXXXXX"}</strong> + số tiền muốn nạp và chuyển khoản theo hướng dẫn của admin.</li>
-          <li><strong className="text-amber-300">Bước 3:</strong> Admin nhận tiền sẽ cộng số dư vào đúng mã TN của bạn, mua gì cũng trừ số dư.</li>
-        </ol>
-
-        <ReceiptAICheck topups={topups} onUpdated={onCreated} />
-        {err && <p className="pop mt-3 rounded-xl border border-red-400/70 bg-red-500/15 px-3 py-2 text-sm font-semibold text-red-200">{err}</p>}
-        {done && (
-          <div className="pop mt-3 rounded-xl border border-emerald-400/70 bg-emerald-500/15 px-3 py-3 text-sm font-semibold leading-relaxed text-emerald-100">
-            <p>Đã tạo yêu cầu nạp <strong>{fmt(done.amount)}</strong> — mã yêu cầu: <strong className="text-amber-300">{done.code}</strong></p>
-            <p className="mt-1">Giờ nhắn <strong>admin bên Zalo {HOTLINE}</strong>, gửi mã tài khoản <strong className="text-amber-300">{accountCode || "TN-XXXXXX"}</strong> + mã yêu cầu <strong className="text-amber-300">{done.code}</strong> để admin hướng dẫn chuyển khoản và cộng {fmt(done.amount)} vào ví của bạn.</p>
+      <section className="neon-card p-4 sm:p-5">
+        <h3 className="font-display text-lg font-extrabold text-white">Lịch sử nạp tiền</h3>
+        {topups.length===0 ? <p className="mt-3 text-center text-sm text-slate-400">Chưa có yêu cầu nạp tiền nào.</p> : (
+          <div className="mt-3 space-y-2">
+            {topups.map(t=>(
+              <article key={t.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-white/10 bg-black/20 p-3">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-amber-300/10 text-amber-200"><Coins className="h-5 w-5"/></span>
+                <div className="min-w-0 flex-1"><p className="break-all font-bold text-white">{t.code} · {t.name}</p><p className="text-[11px] text-slate-400">{fmtDate(t.createdAt)}</p></div>
+                <div className="ml-auto text-right"><p className="font-display text-lg font-extrabold text-amber-300">+{fmt(t.amount)}</p><span className={`text-[11px] font-bold ${t.status==="da-nap"?"text-emerald-300":"text-amber-200"}`}>{t.status==="da-nap"?"Đã cộng vào ví":"Chờ xác nhận"}</span></div>
+              </article>
+            ))}
           </div>
         )}
-        <button type="button" onClick={submit} disabled={busy}
-          className="btn-fire mt-3 flex w-full items-center justify-center gap-2 rounded-2xl px-4 py-3.5 text-base font-extrabold text-white disabled:opacity-60">
-          <Wallet className="h-5 w-5" /> {busy ? "Đang tạo yêu cầu…" : "Yêu Cầu Admin Nạp " + fmt(finalAmount)}
-        </button>
-        <a href="https://zalo.me/84355123456" target="_blank" rel="noopener noreferrer" className="mt-2 flex items-center justify-center gap-2 rounded-xl border border-violet-400 px-4 py-3 text-sm font-bold">
-          <Phone className="h-4 w-4" /> Nhắn admin Zalo {HOTLINE} kèm mã {accountCode || "TN-XXXXXX"}
-        </a>
       </section>
-
-      <SectionTitle>Lịch sử <span className="title-grad">nạp tiền</span></SectionTitle>
-      {topups.length === 0 ? (
-        <p className="neon-card mt-3 p-5 text-center text-sm text-[var(--muted)]">Chưa có lần nạp nào — nạp lần đầu ở trên nhé!</p>
-      ) : (
-        <div className="mt-3 space-y-2">
-          {topups.map((t) => (
-            <article key={t.id} className="neon-card flex items-center gap-3 p-3">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-amber-500/20 text-amber-300">
-                <Coins className="h-5 w-5" />
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="font-bold [overflow-wrap:anywhere]">{t.code} · {t.name}</p>
-                <p className="text-[11px] text-violet-300">{fmtDate(t.createdAt)}</p>
-              </div>
-              <div className="shrink-0 text-right">
-                <p className="font-display text-lg font-extrabold text-amber-400">+{fmt(t.amount)}</p>
-                <span className={`inline-block rounded-full px-2 py-0.5 text-[11px] font-bold ${
-                  t.status === "da-nap" ? "bg-emerald-500/20 text-emerald-300" : "bg-amber-500/20 text-amber-200"
-                }`}>{t.status === "da-nap" ? "Đã cộng vào ví" : "Chờ shop xác nhận"}</span>
-              </div>
-            </article>
-          ))}
-        </div>
-      )}
     </main>
   );
 }
-
 
 function ReceiptAICheck({ topups, onUpdated }: { topups: Topup[]; onUpdated: (t: Topup) => void }) {
   const [target, setTarget] = useState(topups.find(t => t.status === "cho-xac-nhan")?.id || "");
