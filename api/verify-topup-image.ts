@@ -39,19 +39,32 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(409).json({ error: 'Yêu cầu nạp này đã được xử lý.' });
     }
 
-    const bucket = receiptBucket();
-    const extension = mime === 'image/jpeg' ? 'jpg' : mime === 'image/png' ? 'png' : 'webp';
-    const objectPath = `topup-receipts/${user.uid}/${topupId}/${Date.now()}.${extension}`;
-    const object = bucket.file(objectPath);
-    await object.save(imageBuffer, {
-      resumable: false,
-      metadata: { contentType: mime, cacheControl: 'private, no-store, max-age=0' },
-    });
-
-    const previousPath = String(topup.receiptStoragePath || '');
-    if (previousPath && previousPath.startsWith(`topup-receipts/${user.uid}/${topupId}/`) && previousPath !== objectPath) {
-      try { await bucket.file(previousPath).delete({ ignoreNotFound: true }); }
-      catch (error) { console.warn('Could not remove replaced receipt image.'); }
+    let bucket: ReturnType<typeof receiptBucket> | null = null;
+    let object: any = null;
+    let objectPath = '';
+    let storageWarning = '';
+    try {
+      bucket = receiptBucket();
+      const extension = mime === 'image/jpeg' ? 'jpg' : mime === 'image/png' ? 'png' : 'webp';
+      objectPath = `topup-receipts/${user.uid}/${topupId}/${Date.now()}.${extension}`;
+      object = bucket.file(objectPath);
+      await object.save(imageBuffer, {
+        resumable: false,
+        metadata: { contentType: mime, cacheControl: 'private, no-store, max-age=0' },
+      });
+      const previousPath = String(topup.receiptStoragePath || '');
+      if (previousPath && previousPath.startsWith(`topup-receipts/${user.uid}/${topupId}/`) && previousPath !== objectPath) {
+        try { await bucket.file(previousPath).delete({ ignoreNotFound: true }); }
+        catch { console.warn('Could not remove replaced receipt image.'); }
+      }
+    } catch (error) {
+      // Storage is optional for the AI request: a missing Firebase bucket must not
+      // prevent NVIDIA from analyzing the image supplied in this authenticated request.
+      console.error('Receipt storage unavailable; continuing with NVIDIA analysis.');
+      bucket = null;
+      object = null;
+      objectPath = '';
+      storageWarning = ' Firebase Storage chưa sẵn sàng nên ảnh không được lưu cho Admin xem lại.';
     }
 
     let analysis = '';
@@ -102,7 +115,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const now = new Date().toISOString();
     let savedPath = objectPath;
     let imageDeleted = false;
-    if (verdict === 'match') {
+    if (verdict === 'match' && object) {
       try {
         await object.delete({ ignoreNotFound: true });
         savedPath = '';
@@ -125,9 +138,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     await ref.set(update, { merge: true });
     await store.collection('users').doc(user.uid).collection('topups').doc(topupId).set(update, { merge: true });
 
-    const note = verdict === 'match'
-      ? (imageDeleted ? 'AI thấy nội dung ảnh khớp và ảnh đã được tự động xóa. Đây không phải xác nhận tiền đã vào ngân hàng; Admin vẫn phải kiểm tra giao dịch thực nhận trước khi cộng ví.' : 'AI thấy nội dung ảnh khớp nhưng máy chủ chưa xóa được ảnh; ảnh vẫn được giữ để Admin kiểm tra.')
-      : 'Ảnh đã được lưu riêng tư để Admin xem và có thể xóa trong mục Nạp tiền. AI không xác nhận tiền đã vào ngân hàng.';
+    const note = storageWarning || (verdict === 'match'
+      ? (imageDeleted ? 'AI thấy nội dung ảnh khớp và ảnh đã được tự động xóa. Đây không phải xác nhận tiền đã vào ngân hàng; Admin vẫn phải kiểm tra giao dịch thực nhận trước khi cộng ví.' : 'AI thấy nội dung ảnh khớp; Admin vẫn phải kiểm tra giao dịch thực nhận trước khi cộng ví.')
+      : 'Ảnh đã được lưu riêng tư để Admin xem và có thể xóa trong mục Nạp tiền. AI không xác nhận tiền đã vào ngân hàng.');
     return res.status(200).json({ analysis, verdict, imageSaved: Boolean(savedPath), imageDeleted, note });
   } catch (error) {
     return fail(res, error, 400);
