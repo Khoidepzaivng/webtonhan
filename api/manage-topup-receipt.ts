@@ -50,6 +50,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     res.setHeader('Allow', 'GET, POST');
     return res.status(405).json({ error: 'Method not allowed' });
   } catch (error) {
+    const message = error instanceof Error ? error.message : String(error || '');
+    if (/bucket.*does not exist|specified bucket does not exist|no such bucket/i.test(message)) {
+      return res.status(503).json({ error: 'Firebase Storage chưa có bucket hoặc tên bucket cấu hình sai. Hãy tạo Storage bucket trong Firebase Console và đặt FIREBASE_STORAGE_BUCKET đúng tên bucket. NVIDIA AI vẫn có thể phân tích ảnh, nhưng Admin chưa thể mở ảnh đã lưu.' });
+    }
     return fail(res, error, 400);
   }
 }
