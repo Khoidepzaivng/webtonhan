@@ -11,7 +11,7 @@ async function request<T>(path: string, body?: unknown): Promise<T> {
   const user = auth.currentUser;
   if (!user) throw new Error('Bạn cần đăng nhập để sử dụng chức năng này.');
   const token = await user.getIdToken();
-  const response = await fetch(path, { method: body === undefined ? 'GET' : 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: body === undefined ? undefined : JSON.stringify(body) });
+  const response = await fetch(path, { cache: 'no-store', method: body === undefined ? 'GET' : 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: body === undefined ? undefined : JSON.stringify(body) });
   const data = await response.json().catch(() => null);
   if (!response.ok) {
     const message = data && typeof data.error === 'string'
