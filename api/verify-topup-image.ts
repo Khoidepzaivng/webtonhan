@@ -43,6 +43,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     let object: any = null;
     let objectPath = '';
     let storageWarning = '';
+    let storageErrorCode = '';
     try {
       bucket = receiptBucket();
       const extension = mime === 'image/jpeg' ? 'jpg' : mime === 'image/png' ? 'png' : 'webp';
@@ -58,9 +59,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         catch { console.warn('Could not remove replaced receipt image.'); }
       }
     } catch (error) {
-      // Storage is optional for the AI request: a missing Firebase bucket must not
-      // prevent NVIDIA from analyzing the image supplied in this authenticated request.
-      console.error('Receipt storage unavailable; continuing with NVIDIA analysis.');
+      // Keep AI analysis available, but never claim the image was saved when Storage failed.
+      storageErrorCode = String((error && typeof error === 'object' && 'code' in error ? error.code : '') || (error && typeof error === 'object' && 'name' in error ? error.name : '') || 'storage-error').slice(0, 80);
+      console.error('Receipt storage unavailable:', storageErrorCode);
       bucket = null;
       object = null;
       objectPath = '';
@@ -71,7 +72,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     let verdict: 'match' | 'mismatch' | 'uncertain' = 'uncertain';
     const key = process.env.NVIDIA_API_KEY;
     if (!key) {
-      analysis = 'NVIDIA_API_KEY chưa được cấu hình. Ảnh đã được lưu riêng tư để Admin kiểm tra thủ công.';
+      analysis = 'NVIDIA_API_KEY chưa được cấu hình. Cần Admin kiểm tra yêu cầu nạp thủ công.';
     } else {
       try {
         const response = await fetch('https://integrate.api.nvidia.com/v1/chat/completions', {
@@ -98,32 +99,24 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           }),
         });
         if (!response.ok) {
-          analysis = 'NVIDIA AI hiện không xử lý được ảnh. Ảnh đã được lưu để Admin kiểm tra thủ công.';
+          analysis = 'NVIDIA AI hiện không xử lý được ảnh. Cần Admin kiểm tra yêu cầu nạp thủ công.';
         } else {
           const payload: any = await response.json();
           analysis = String(payload?.choices?.[0]?.message?.content || '').slice(0, 5000);
           const verdictLine = analysis.match(/^\s*VERDICT\s*=\s*(MATCH|MISMATCH|UNCERTAIN)\s*$/im);
           if (verdictLine) verdict = verdictLine[1].toLowerCase() as 'match' | 'mismatch' | 'uncertain';
-          if (!analysis) analysis = 'AI không trả về kết quả rõ ràng. Ảnh đã được lưu để Admin kiểm tra.';
+          if (!analysis) analysis = 'AI không trả về kết quả rõ ràng. Cần Admin kiểm tra yêu cầu nạp thủ công.';
         }
       } catch (error) {
         console.error('NVIDIA vision request failed.');
-        analysis = 'Không kết nối được NVIDIA AI. Ảnh đã được lưu để Admin kiểm tra thủ công.';
+        analysis = 'Không kết nối được NVIDIA AI. Cần Admin kiểm tra yêu cầu nạp thủ công.';
       }
     }
 
     const now = new Date().toISOString();
-    let savedPath = objectPath;
-    let imageDeleted = false;
-    if (verdict === 'match' && object) {
-      try {
-        await object.delete({ ignoreNotFound: true });
-        savedPath = '';
-        imageDeleted = true;
-      } catch (error) {
-        console.error('Could not delete AI-matched receipt image.');
-      }
-    }
+    // Retain every uploaded receipt for Admin review. An AI MATCH is not proof
+    // that funds arrived; only the Admin's bank statement can authorize wallet credit.
+    const savedPath = objectPath;
 
     const receiptAI = { analysis, verdict, model: key ? MODEL : 'not-configured', reviewedAt: now, imageDeleted };
     const update = {
@@ -138,10 +131,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     await ref.set(update, { merge: true });
     await store.collection('users').doc(user.uid).collection('topups').doc(topupId).set(update, { merge: true });
 
-    const note = storageWarning || (verdict === 'match'
-      ? (imageDeleted ? 'AI thấy nội dung ảnh khớp và ảnh đã được tự động xóa. Đây không phải xác nhận tiền đã vào ngân hàng; Admin vẫn phải kiểm tra giao dịch thực nhận trước khi cộng ví.' : 'AI thấy nội dung ảnh khớp; Admin vẫn phải kiểm tra giao dịch thực nhận trước khi cộng ví.')
-      : 'Ảnh đã được lưu riêng tư để Admin xem và có thể xóa trong mục Nạp tiền. AI không xác nhận tiền đã vào ngân hàng.');
-    return res.status(200).json({ analysis, verdict, imageSaved: Boolean(savedPath), imageDeleted, note });
+    const note = savedPath
+      ? (verdict === 'match'
+        ? 'Ảnh biên lai đã được lưu riêng tư để Admin đối chiếu. AI chỉ đọc nội dung hiển thị, không xác nhận tiền đã vào ngân hàng. Admin phải kiểm tra giao dịch thực nhận trước khi cộng ví.'
+        : 'Ảnh biên lai đã được lưu riêng tư để Admin xem lại trong mục Nạp tiền. AI không xác nhận tiền đã vào ngân hàng.')
+      : 'Ảnh KHÔNG được lưu vì Firebase Storage chưa có bucket hợp lệ hoặc tài khoản máy chủ thiếu quyền ghi. Admin chưa thể xem ảnh; hãy bật Firebase Storage và cấu hình đúng bucket. Không cộng ví khi chưa kiểm tra giao dịch thực nhận.';
+    return res.status(200).json({ analysis, verdict, imageSaved: Boolean(savedPath), imageDeleted: false, note, storageError: storageErrorCode || undefined });
   } catch (error) {
     return fail(res, error, 400);
   }
