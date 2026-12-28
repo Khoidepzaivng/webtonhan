@@ -11,6 +11,7 @@ import { SHOP_SERVICES, type ShopCategory, type ShopService } from "../shared/ca
 import { signInWithPopup, signInWithEmailAndPassword, sendPasswordResetEmail, signOut, setPersistence, browserLocalPersistence, browserSessionPersistence } from "firebase/auth";
 import { ensureAccount, getAccount, getWalletStatus, listDonations, createTopup, createOrder, createSupport, createDonation, analyzeTopupReceipt, approveTopup, type AccountData, type Donation, type Order, type Topup } from "./api";
 import "./index.css";
+import "./royal-luxury.css";
 import heroUrl from "./assets/c08c1373c12dda61-image_dbcd84b204ac.webp";
 import swordsUrl from "./assets/c71f09f621d2c609-image_0abc38409f05.webp";
 import coinsUrl from "./assets/4f20c87e8389d981-image_a1e6d4b4b841.webp";
@@ -73,6 +74,8 @@ export default function App() {
   const [accountErr, setAccountErr] = useState("");
   const [donations, setDonations] = useState<Donation[]>([]);
   const [accessBlocked, setAccessBlocked] = useState("");
+  const [megaOpen, setMegaOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
 
   const cartItems = useMemo(
     () => Object.entries(cart).filter(([, q]) => q > 0).map(([id, qty]) => ({ svc: byId(id), qty })),
@@ -232,6 +235,36 @@ export default function App() {
         <LoginView onEnter={enterShop} />
       ) : (
       <>
+      <div className="rg-announcement"><span className="rg-status-dot" /> ROYAL GAMING SERVICE DESK <span className="rg-announcement-separator">/</span> Hỗ trợ đơn hàng và giao dịch minh bạch</div>
+      <header className="rg-header">
+        <div className="rg-header-inner">
+          <button type="button" className="rg-brand" onClick={() => go("home")} aria-label="ROYAL GAMING - Trang chủ">
+            <span className="rg-brand-mark">R</span><span><strong>ROYAL GAMING</strong><small>DIGITAL SERVICE HOUSE</small></span>
+          </button>
+          <nav className="rg-desktop-links" aria-label="Điều hướng">
+            <button type="button" onClick={() => go("home")}>Trang chủ</button>
+            <button type="button" aria-expanded={megaOpen} onClick={() => setMegaOpen(v => !v)}>Dịch vụ <ChevronDown size={14}/></button>
+            <button type="button" onClick={() => go("account")}>Đơn hàng</button>
+            <button type="button" onClick={() => go("support")}>Hỗ trợ</button>
+          </nav>
+          <div className="rg-header-actions">
+            <button type="button" className="rg-icon-button" aria-label="Tìm kiếm dịch vụ" onClick={() => setSearchOpen(true)}><Search size={18}/></button>
+            <button type="button" className="rg-wallet-link" onClick={() => go("topup")}><Wallet size={16}/><span>{fmt(balance)}</span></button>
+            <button type="button" className="rg-account-link" onClick={() => go("account")}><User size={17}/><span>Tài khoản</span></button>
+            <button type="button" className="rg-mobile-menu" aria-label="Mở danh mục dịch vụ" onClick={() => setMegaOpen(v => !v)}><LayoutGrid size={19}/></button>
+          </div>
+        </div>
+        {megaOpen && <div className="rg-mega-menu">
+          <div className="rg-mega-intro"><span className="rg-eyebrow">SERVICE COLLECTION</span><h3>Dịch vụ được tuyển chọn</h3><p>Chọn đúng mục tiêu, xem giá rõ ràng và tạo đơn trong vài bước.</p><button type="button" onClick={() => {setMegaOpen(false);go("cats");}}>Xem toàn bộ dịch vụ <ArrowRight size={15}/></button></div>
+          <div className="rg-mega-categories">{CATS.map(c=><button key={c.id} type="button" onClick={()=>{setCatFilter(c.id);setMegaOpen(false);go("home");}}><img src={c.img} alt=""/><span><strong>{c.name}</strong><small>{SERVICES.filter(s=>s.cat===c.id).length} dịch vụ · thời gian xác nhận khi đặt</small></span><ChevronRight size={16}/></button>)}</div>
+        </div>}
+      </header>
+      {searchOpen && <div className="rg-search-backdrop" role="dialog" aria-modal="true" aria-label="Tìm kiếm dịch vụ" onMouseDown={e=>{if(e.target===e.currentTarget)setSearchOpen(false);}}>
+        <div className="rg-search-panel"><div className="rg-search-heading"><span className="rg-eyebrow">SEARCH ROYAL SERVICES</span><button type="button" className="rg-icon-button" aria-label="Đóng tìm kiếm" onClick={()=>setSearchOpen(false)}><X size={18}/></button></div>
+          <label className="rg-search-field"><Search size={19}/><input autoFocus value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"){setSearchOpen(false);go("home");}}} placeholder="Bạn đang tìm dịch vụ nào?"/></label>
+          <button type="button" className="rg-search-submit" onClick={()=>{setSearchOpen(false);go("home");}}>Xem kết quả <ArrowRight size={16}/></button>
+        </div>
+      </div>}
       <div className="shop-shell mx-auto w-full max-w-3xl px-3 pb-32 sm:px-5">
         {/* ===== HERO ===== */}
         <header className="relative -mx-3 sm:-mx-5">
@@ -680,7 +713,7 @@ function TopupView({ balance, topups, accountCode, displayName, onCreated }: {
           <h3 className="mt-1 font-display text-xl font-extrabold text-white">Tạo yêu cầu nạp</h3>
           <p className="mt-1 text-xs leading-relaxed text-slate-400">Chọn số tiền, điền thông tin rồi gửi yêu cầu để theo dõi giao dịch.</p>
           <div className="mt-4 grid grid-cols-2 gap-2">
-            {[20000,50000,100000,200000].map(a=>(
+            {[50000,100000,200000,500000,1000000].map(a=>(
               <button key={a} type="button" onClick={()=>{setAmount(a);setCustom("");}}
                 className={`rounded-xl border px-3 py-3 text-sm font-extrabold transition ${!custom&&amount===a?"chip-active border-amber-300 text-amber-100":"border-white/10 bg-black/25 text-slate-200 hover:border-amber-200/50"}`}>
                 {fmt(a)}
@@ -906,21 +939,16 @@ function HomeView(p: {
         ))}
       </div>
 
-      {/* promo */}
-      <section className="neon-card relative mt-3 overflow-hidden">
-        <img src={fruitUrl} alt="Trái ác quỷ tím phát sáng" className="absolute inset-y-0 left-0 h-full w-2/5 object-cover opacity-90" />
-        <img src={ticketUrl} alt="Vé vàng và rương quà" className="absolute inset-y-0 right-0 h-full w-2/5 object-cover opacity-90" />
-        <div className="absolute inset-0 bg-gradient-to-r from-transparent via-[#160a45]/85 to-transparent" />
-        <div className="relative px-4 py-4 text-center">
-          <p className="font-display text-2xl font-extrabold italic leading-none text-amber-400 drop-shadow-[0_2px_0_rgba(0,0,0,.8)] sm:text-3xl">ƯU ĐÃI</p>
-          <p className="font-display text-xl font-extrabold leading-tight sm:text-2xl">COMBO TRỌN GÓI <span className="text-pink-400">250.000đ</span></p>
-          <p className="mx-auto mt-1 max-w-xs text-xs text-violet-100">Lv Max + Sougutar + CDK + Gạt Cần + 1 Tộc V4</p>
-          <button type="button" onClick={() => p.buyNow("combo")} className="mt-2.5 rounded-full bg-gradient-to-r from-amber-400 to-orange-500 px-5 py-2 text-sm font-extrabold text-black shadow-[0_0_18px_rgba(255,184,0,.7)]">
-            Mua Ngay →
-          </button>
+      <section className="rg-home-hero">
+        <div className="rg-home-hero-copy">
+          <span className="rg-eyebrow">ROYAL GAMING · PREMIUM GAME SERVICES</span>
+          <h2>Chơi theo cách của bạn.<br/><em>Phần còn lại, để chúng tôi.</em></h2>
+          <p>Dịch vụ game được tuyển chọn, báo giá rõ ràng và theo dõi đơn ngay trong tài khoản.</p>
+          <div className="rg-hero-actions"><button type="button" onClick={()=>p.go("cats")}>Khám phá dịch vụ <ArrowRight size={16}/></button><button type="button" className="rg-text-action" onClick={()=>p.go("support")}>Tư vấn trước khi đặt</button></div>
+          <div className="rg-hero-meta"><span><ShieldCheck size={15}/> Quy trình minh bạch</span><span><Lock size={15}/> Bảo mật tài khoản</span></div>
         </div>
+        <div className="rg-home-hero-art"><img src={heroUrl} alt="Không gian gaming ROYAL GAMING" loading="eager"/><div className="rg-art-caption"><span>01 / SERVICE EXPERIENCE</span><strong>Made for your next level.</strong></div></div>
       </section>
-
       {searching ? (
         <>
           <SectionTitle>Kết quả <span className="title-grad">({p.filtered.length})</span></SectionTitle>
@@ -1002,6 +1030,31 @@ function HomeView(p: {
         </div>
       </section>
 
+      <section className="rg-price-section">
+        <div className="rg-section-heading"><div><span className="rg-eyebrow">CLEAR PRICING</span><h2>Bắt đầu từ nhu cầu của bạn</h2><p>Giá hiển thị trước khi đặt. Chi tiết và yêu cầu cụ thể được xác nhận trong đơn.</p></div><button type="button" onClick={()=>p.go("cats")}>Bảng giá đầy đủ <ArrowRight size={15}/></button></div>
+        <div className="rg-price-grid">{FEATURED.slice(0,3).map((s,i)=><article className="rg-price-card" key={s.id}><span className="rg-price-index">0{i+1} / FEATURED</span><h3>{s.name}</h3><p>{s.desc}</p><strong>{fmt(s.price)}</strong><button type="button" onClick={()=>p.buyNow(s.id)}>Chọn dịch vụ <ArrowRight size={14}/></button></article>)}</div>
+      </section>
+      <section className="rg-reviews-section">
+        <div className="rg-section-heading"><div><span className="rg-eyebrow">CUSTOMER NOTES</span><h2>Trải nghiệm được đặt lên trước</h2><p>Các thẻ dưới đây là dữ liệu minh họa cho bố cục đánh giá; không phải nhận xét đã xác minh.</p></div></div>
+        <div className="rg-review-grid">{[
+          ["Quy trình rõ ràng","Thông tin đơn và chi phí được hiển thị trước khi xác nhận."],
+          ["Dễ theo dõi","Có mã đơn để tiện trao đổi và kiểm tra tiến độ."],
+          ["Hỗ trợ đúng trọng tâm","Có kênh liên hệ khi cần làm rõ yêu cầu dịch vụ."],
+          ["Thanh toán minh bạch","Trạng thái nạp tiền và xác nhận được tách bạch."],
+          ["Chọn gói dễ hiểu","Mô tả dịch vụ và giá được trình bày gọn gàng."],
+          ["Có thông tin bảo hành","Điều kiện hỗ trợ được trao đổi theo từng dịch vụ."]
+        ].map((r,i)=><article className="rg-review-card" key={i}><span className="rg-review-stars">★★★★★</span><h3>{r[0]}</h3><p>{r[1]}</p><small>Đánh giá minh họa</small></article>)}</div>
+      </section>
+      <section className="rg-faq-section">
+        <div className="rg-section-heading"><div><span className="rg-eyebrow">HELP CENTER</span><h2>Những điều cần biết</h2></div><button type="button" onClick={()=>p.go("support")}>Liên hệ hỗ trợ <ArrowRight size={15}/></button></div>
+        <div className="rg-faq-list">{[
+          ["Tôi đặt dịch vụ như thế nào?","Chọn dịch vụ, xem giá, thêm vào giỏ và gửi yêu cầu. Shop sẽ xác nhận thông tin trước khi bắt đầu."],
+          ["Số dư ví được lấy từ đâu?","Số dư được tải từ hệ thống tài khoản hiện có và đồng bộ với máy chủ; giao diện không tự tạo hay tự cộng số dư."],
+          ["Khi nào đơn được xử lý?","Thời gian dự kiến sẽ được xác nhận theo từng yêu cầu và độ phức tạp của dịch vụ."],
+          ["Tôi cần hỗ trợ sau khi đặt đơn?","Mở mục Tài khoản để xem đơn, hoặc vào Hỗ trợ và gửi mã đơn để được kiểm tra."]
+        ].map((f,i)=><details key={i}><summary>{f[0]}<ChevronDown size={17}/></summary><p>{f[1]}</p></details>)}</div>
+      </section>
+      <section className="rg-support-banner"><div><span className="rg-eyebrow">NEED A HAND?</span><h2>Cần tư vấn trước khi đặt?</h2><p>Trao đổi với đội ngũ hỗ trợ để xác nhận yêu cầu, chi phí và thời gian dự kiến.</p></div><button type="button" onClick={()=>p.go("support")}>Liên hệ hỗ trợ <ArrowRight size={16}/></button></section>
       {/* donate strip */}
       <button type="button" onClick={() => p.go("donate")} className="neon-card mt-6 flex w-full items-center gap-3 p-4 text-left">
         <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-pink-500 to-fuchsia-600 shadow-[0_0_18px_rgba(255,46,166,.7)]">
