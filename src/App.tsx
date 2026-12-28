@@ -717,7 +717,7 @@ function TopupView({ balance, topups, accountCode, displayName, onCreated }: {
       <section className="neon-card p-4 sm:p-5">
         <div className="flex items-center gap-3">
           <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-cyan-300/30 bg-cyan-300/10"><Sparkles className="h-6 w-6 text-cyan-200"/></span>
-          <div><p className="text-[10px] font-black tracking-[.2em] text-cyan-100/70">03 · NVIDIA VISION</p><h3 className="font-display text-xl font-extrabold text-white">Gửi biên lai cho NVIDIA AI phân tích</h3></div>
+          <div><p className="text-[10px] font-black tracking-[.2em] text-cyan-100/70">03 · NVIDIA VISION</p><h3 className="font-display text-xl font-extrabold text-white">Gửi ảnh cho NVIDIA AI phân tích</h3></div>
         </div>
         <p className="mt-2 text-xs leading-relaxed text-slate-400">Chọn yêu cầu nạp đang chờ, sau đó tải ảnh biên lai giao dịch (không tải ảnh QR nhận tiền) để AI đọc số tiền và nội dung chuyển khoản.</p>
         <ReceiptAICheck topups={topups} onUpdated={onCreated}/>
@@ -777,7 +777,7 @@ function ReceiptAICheck({ topups, onUpdated }: { topups: Topup[]; onUpdated: (t:
   };
   return <section className="neon-card mt-4 p-4">
     <div className="flex items-center gap-2"><ShieldCheck className="h-6 w-6 text-cyan-300"/><h3 className="font-display text-xl font-extrabold">AI kiểm tra biên lai chuyển khoản</h3></div>
-    <p className="mt-1 text-xs text-violet-200">Tải ảnh biên lai lên để AI đối chiếu số tiền và mã yêu cầu. Nếu AI thấy thông tin khớp, ảnh sẽ tự động bị xóa; nếu không khớp hoặc chưa đủ căn cứ, ảnh được lưu riêng tư để Admin mở xem và xóa. AI không thể chứng minh ảnh là thật hoặc tiền đã vào ngân hàng; Admin vẫn phải tự kiểm tra giao dịch thực nhận trước khi cộng ví.</p>
+    <p className="mt-1 text-xs text-violet-200">Tải ảnh biên lai chuyển khoản lên để NVIDIA AI đọc số tiền, người nhận và mã yêu cầu. Nếu AI thấy thông tin khớp, ảnh sẽ tự động bị xóa; nếu không khớp hoặc chưa đủ căn cứ, ảnh được lưu riêng tư để Admin mở xem và xóa. AI không thể chứng minh ảnh là thật hoặc tiền đã vào ngân hàng; Admin vẫn phải tự kiểm tra giao dịch thực nhận trước khi cộng ví.</p>
     <p className="mt-2 rounded-xl border border-fuchsia-400/40 bg-fuchsia-500/10 p-3 text-xs leading-relaxed text-violet-100">Bạn cũng có thể mở chatbot <strong className="text-fuchsia-200">Hỏi AI</strong>, tải ảnh biên lai vào khung chat rồi gửi đúng câu lệnh <code className="rounded bg-black/40 px-1.5 py-0.5 font-extrabold text-amber-300">duyệt nạp tiền</code>. Chữ hoa hay chữ thường đều được; câu khác cùng nghĩa sẽ không kích hoạt kiểm tra.</p>
     <label className="mt-3 block text-sm font-semibold">Yêu cầu nạp cần kiểm tra
       <select value={target} onChange={e=>setTarget(e.target.value)} className="mt-1 w-full rounded-xl border border-violet-500/70 bg-[#100832] px-3 py-3 text-white">
@@ -959,6 +959,48 @@ function HomeView(p: {
           <ServiceGrid list={SERVICES} addedId={p.addedId} addToCart={p.addToCart} buyNow={p.buyNow} />
         </>
       )}
+
+      <section className="editorial-feature mt-12 grid gap-8 overflow-hidden rounded-[28px] lg:grid-cols-[1.05fr_.95fr] lg:items-center">
+        <div className="feature-copy px-5 py-8 sm:px-9 lg:py-12">
+          <p className="eyebrow">ROYAL SERVICE STANDARD · 01</p>
+          <h2 className="mt-4 max-w-xl font-display text-3xl font-semibold leading-tight tracking-tight sm:text-5xl">Nâng tầm trải nghiệm game. <span className="text-gold">Không mất thời gian chờ đợi.</span></h2>
+          <p className="mt-4 max-w-lg text-sm leading-7 text-muted sm:text-base">Từ vật phẩm hiếm đến những cột mốc khó chinh phục, chọn dịch vụ phù hợp và theo dõi từng đơn ngay trong tài khoản.</p>
+          <button type="button" onClick={() => p.go("cats")} className="luxury-button mt-7 inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-semibold">Khám phá dịch vụ <ArrowRight className="h-4 w-4"/></button>
+        </div>
+        <div className="feature-art relative min-h-[250px] sm:min-h-[340px]">
+          <img src={seaUrl} alt="Hình ảnh thế giới game và hành trình khám phá" className="absolute inset-0 h-full w-full object-cover"/>
+          <div className="absolute inset-0 bg-gradient-to-r from-[#101311] via-transparent to-transparent"/>
+        </div>
+      </section>
+
+      <section className="mt-12">
+        <div className="eyebrow">THE ROYAL DIFFERENCE</div>
+        <div className="mt-4 grid gap-3 sm:grid-cols-3">
+          <article className="story-card p-5"><ShieldCheck className="h-6 w-6 text-gold"/><h3 className="mt-4 text-lg font-semibold">Rõ ràng từ đầu</h3><p className="mt-2 text-sm leading-6 text-muted">Giá dịch vụ hiển thị trước khi đặt. Mã đơn và trạng thái được lưu trong tài khoản.</p></article>
+          <article className="story-card p-5"><Wallet className="h-6 w-6 text-gold"/><h3 className="mt-4 text-lg font-semibold">Ví dùng chung</h3><p className="mt-2 text-sm leading-6 text-muted">Số dư gắn với tài khoản, đồng bộ giữa điện thoại và máy tính.</p></article>
+          <article className="story-card p-5"><Headphones className="h-6 w-6 text-gold"/><h3 className="mt-4 text-lg font-semibold">Có người hỗ trợ</h3><p className="mt-2 text-sm leading-6 text-muted">Liên hệ shop khi cần xác nhận đơn, kiểm tra giao dịch hoặc hỗ trợ sau mua.</p></article>
+        </div>
+      </section>
+
+      <section className="mt-12">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div><div className="eyebrow">CURATED FOR PLAYERS</div><h2 className="mt-2 font-display text-2xl font-semibold sm:text-3xl">Chọn theo mục tiêu của bạn</h2></div>
+          <button type="button" onClick={() => p.go("cats")} className="text-sm font-semibold text-gold">Xem toàn bộ dịch vụ <ArrowRight className="ml-1 inline h-4 w-4"/></button>
+        </div>
+        <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {CATS.map((c) => <button key={c.id} type="button" onClick={() => {p.setCatFilter(c.id);p.go("home");}} className="category-editorial text-left">
+            <img src={c.img} alt={c.name} loading="lazy"/><span className="category-shade"/><span className="category-caption"><span className="eyebrow">COLLECTION 0{CATS.indexOf(c)+1}</span><strong>{c.name}</strong><small>{SERVICES.filter(s=>s.cat===c.id).length} dịch vụ</small></span>
+          </button>)}
+        </div>
+      </section>
+
+      <section className="mt-12 rounded-[28px] border border-white/10 bg-[#171b18] p-5 sm:p-8">
+        <div className="eyebrow">A BETTER WAY TO ORDER</div>
+        <h2 className="mt-2 max-w-2xl font-display text-2xl font-semibold sm:text-3xl">Một quy trình đơn giản, từ lựa chọn đến hoàn tất.</h2>
+        <div className="mt-7 grid gap-5 sm:grid-cols-3">
+          {["Chọn dịch vụ phù hợp","Tạo đơn và xác nhận thông tin","Theo dõi tiến độ trong tài khoản"].map((t,i)=><div key={t} className="border-t border-white/15 pt-4"><span className="text-sm text-gold">0{i+1}</span><p className="mt-2 font-semibold">{t}</p></div>)}
+        </div>
+      </section>
 
       {/* donate strip */}
       <button type="button" onClick={() => p.go("donate")} className="neon-card mt-6 flex w-full items-center gap-3 p-4 text-left">
