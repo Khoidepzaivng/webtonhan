@@ -22,7 +22,6 @@ import avatarUrl from "./assets/e8c217d95d111ebd-image_f2d2383cfc52.webp";
 import loginBgUrl from "./assets/8d06d701d36090c8-image_adbc655f503b.webp";
 import googleArtUrl from "./assets/7fdc780a318894ee-image_2d0d0a29022d.webp";
 import emailArtUrl from "./assets/54871f662f6ed44e-image_48e74b18f03f.webp";
-import splashVideoUrl from "./assets/0ee3c740be575c6c-video3297810786334227244.mp4";
 const HOTLINE = "0355 123 456";
 const fmt = (n: number) => n.toLocaleString("vi-VN") + "đ";
 const fmtDate = (iso: string) => {
@@ -153,8 +152,8 @@ export default function App() {
   };
 
   const finishSplash = async () => {
-    // Wait for Firebase itself to restore its persisted session. A profile API
-    // failure must not be mistaken for an authentication failure.
+    // Chờ Firebase khôi phục phiên thật, sau đó đồng bộ hồ sơ và dữ liệu tài khoản
+    // trước khi đóng màn hình tải. Không dùng thời gian giả hoặc video.
     try {
       await auth.authStateReady();
     } catch {
@@ -173,8 +172,6 @@ export default function App() {
     const method = user.providerData.some((provider) => provider.providerId === "password") ? "email" : "google";
     setDisplayName(clean || "bạn");
     setTab("home");
-    setPhase("shop");
-    window.scrollTo({ top: 0 });
 
     try {
       const info = await ensureAccount(clean, method);
@@ -185,6 +182,8 @@ export default function App() {
       setAccountErr("Đã khôi phục đăng nhập nhưng chưa đồng bộ được hồ sơ: " + (error?.message || "Lỗi máy chủ."));
     }
     await loadAccount();
+    setPhase("shop");
+    window.scrollTo({ top: 0 });
   };
 
   const filtered = SERVICES.filter((s) =>
@@ -382,44 +381,39 @@ export default function App() {
   );
 }
 
-/* ================= SPLASH (video màn hình chờ của shop) ================= */
+/* ================= SPLASH (tải dữ liệu thật) ================= */
 
 function SplashView({ onDone }: { onDone: () => void }) {
-  const videoRef = useRef<HTMLVideoElement>(null);
+  const startedRef = useRef(false);
+
   useEffect(() => {
-    videoRef.current?.play().catch(() => {
-      // Một số trình duyệt chặn autoplay; người dùng có thể chạm vào video để phát.
-    });
-  }, []);
+    if (startedRef.current) return;
+    startedRef.current = true;
+    // Bắt đầu khôi phục phiên Firebase và tải dữ liệu thật ngay khi mở trang.
+    onDone();
+  }, [onDone]);
 
   return (
-    <main className="pop relative flex h-[100dvh] min-h-screen flex-col overflow-hidden bg-[#07031c]">
-      <h1 className="sr-only">Đang phát video giới thiệu ROYAL GAMING</h1>
-      <img src={loginBgUrl} alt="" aria-hidden
-        className="absolute inset-0 h-full w-full scale-110 object-cover object-[center_top] opacity-40 blur-md" />
-      <div className="absolute inset-0 bg-[#07031c]/45" />
-      <video
-        ref={videoRef}
-        src={splashVideoUrl}
-        autoPlay
-        muted
-        playsInline
-        preload="auto"
-        onEnded={onDone}
-        onClick={() => videoRef.current?.play().catch(() => {})}
-        aria-label="Video giới thiệu ROYAL GAMING"
-        className="absolute inset-0 z-10 block h-full w-full object-contain"
+    <main className="relative flex min-h-[100dvh] flex-col items-center justify-center overflow-hidden bg-[#07031c] px-5 text-white">
+      <img
+        src={loginBgUrl}
+        alt=""
+        aria-hidden="true"
+        className="absolute inset-0 h-full w-full scale-110 object-cover object-[center_top] opacity-35 blur-md"
       />
-      <div className="relative z-20 mt-auto bg-gradient-to-t from-[#07031c] via-[#07031c]/70 to-transparent px-3 pb-4 pt-10 sm:px-5">
-        <div className="mx-auto w-full max-w-md">
-          <p className="text-center text-sm font-semibold text-white">
-            Vui lòng xem hết video. Video kết thúc sẽ tự chuyển đến màn hình đăng nhập.
-          </p>
-          <p className="mt-2 text-center text-xs text-violet-200">
-            Nếu video chưa tự chạy, hãy chạm vào video để phát.
-          </p>
+      <div className="absolute inset-0 bg-[#07031c]/65" />
+      <section className="relative z-10 flex w-full max-w-sm flex-col items-center text-center">
+        <div className="mb-7 flex h-20 w-20 items-center justify-center rounded-3xl border border-amber-300/40 bg-black/30 shadow-[0_0_40px_rgba(230,189,105,.16)]">
+          <span className="font-display text-3xl font-black text-amber-200">RG</span>
         </div>
-      </div>
+        <h1 className="font-display text-2xl font-black tracking-[.12em] text-amber-100">ROYAL GAMING</h1>
+        <p className="mt-2 text-xs font-semibold tracking-[.24em] text-amber-100/70">PREMIUM GAME SERVICES</p>
+        <div className="mt-10 h-10 w-10 animate-spin rounded-full border-[3px] border-amber-200/20 border-t-amber-300" role="status" aria-label="Đang tải" />
+        <p className="mt-5 text-sm font-bold text-white">Đang tải cửa hàng...</p>
+        <p className="mt-2 text-xs leading-relaxed text-violet-200">
+          Đang khôi phục phiên đăng nhập và đồng bộ dữ liệu tài khoản.
+        </p>
+      </section>
     </main>
   );
 }
