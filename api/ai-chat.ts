@@ -140,7 +140,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(200).json(localCatalogAnswer(message));
     }
 
-    const system = `Bạn là trợ lý tư vấn chính thức của Tờ Nhân Gear 5 Shop. Trả lời bằng tiếng Việt, rõ ràng, thân thiện và ngắn gọn.
+    const system = `Bạn là trợ lý tư vấn chính thức của ROYAL GAMING. Trả lời bằng tiếng Việt, rõ ràng, thân thiện và ngắn gọn.
 
 QUY TẮC BẮT BUỘC:
 1. Dữ liệu danh mục JSON bên dưới là nguồn dữ liệu đáng tin cậy duy nhất về tên dịch vụ, giá, mô tả và danh mục. Chỉ báo giá đúng priceVnd; không tự bịa thời gian hoàn thành, khuyến mãi, bảo hành, điều kiện hoặc tồn kho. Thiếu thông tin thì nói khách cần hỏi shop để xác nhận.
