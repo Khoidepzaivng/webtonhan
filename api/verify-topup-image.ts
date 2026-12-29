@@ -1,5 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { db, fail, requireUser, receiptBucket } from './_lib/firebaseAdmin.js';
+import { db, fail, requireUser } from './_lib/firebaseAdmin.js';
+import { saveReceipt, deleteReceipt } from './_lib/supabaseStorage.js';
 
 const MODEL = 'meta/llama-3.2-90b-vision-instruct';
 const MAX_IMAGE_BYTES = 3 * 1024 * 1024;
@@ -39,30 +40,20 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(409).json({ error: 'Yêu cầu nạp này đã được xử lý.' });
     }
 
-    let bucket: ReturnType<typeof receiptBucket> | null = null;
-    let object: any = null;
     let objectPath = '';
     let storageErrorCode = '';
+    const extension = mime === 'image/jpeg' ? 'jpg' : mime === 'image/png' ? 'png' : 'webp';
+    const previousPath = String(topup.receiptStoragePath || '');
+    objectPath = `topup-receipts/${user.uid}/${topupId}/${Date.now()}.${extension}`;
     try {
-      bucket = receiptBucket();
-      const extension = mime === 'image/jpeg' ? 'jpg' : mime === 'image/png' ? 'png' : 'webp';
-      objectPath = `topup-receipts/${user.uid}/${topupId}/${Date.now()}.${extension}`;
-      object = bucket.file(objectPath);
-      await object.save(imageBuffer, {
-        resumable: false,
-        metadata: { contentType: mime, cacheControl: 'private, no-store, max-age=0' },
-      });
-      const previousPath = String(topup.receiptStoragePath || '');
+      await saveReceipt(objectPath, imageBuffer, mime);
       if (previousPath && previousPath.startsWith(`topup-receipts/${user.uid}/${topupId}/`) && previousPath !== objectPath) {
-        try { await bucket.file(previousPath).delete({ ignoreNotFound: true }); }
+        try { await deleteReceipt(previousPath); }
         catch { console.warn('Could not remove replaced receipt image.'); }
       }
     } catch (error) {
-      // Keep AI analysis available, but never claim the image was saved when Storage failed.
-      storageErrorCode = String((error && typeof error === 'object' && 'code' in error ? error.code : '') || (error && typeof error === 'object' && 'name' in error ? error.name : '') || 'storage-error').slice(0, 80);
-      console.error('Receipt storage unavailable:', storageErrorCode);
-      bucket = null;
-      object = null;
+      storageErrorCode = String(error instanceof Error ? error.message : error || 'storage-error').slice(0, 300);
+      console.error('Supabase receipt storage unavailable:', storageErrorCode);
       objectPath = '';
     }
 
@@ -112,8 +103,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     const now = new Date().toISOString();
-    // Retain every uploaded receipt for Admin review. An AI MATCH is not proof
-    // that funds arrived; only the Admin's bank statement can authorize wallet credit.
+    // Retain every uploaded receipt privately for Admin review. AI never authorizes wallet credit.
     const savedPath = objectPath;
 
     const receiptAI = { analysis, verdict, model: key ? MODEL : 'not-configured', reviewedAt: now };
@@ -133,7 +123,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       ? (verdict === 'match'
         ? 'Ảnh biên lai đã được lưu riêng tư để Admin đối chiếu. AI chỉ đọc nội dung hiển thị, không xác nhận tiền đã vào ngân hàng. Admin phải kiểm tra giao dịch thực nhận trước khi cộng ví.'
         : 'Ảnh biên lai đã được lưu riêng tư để Admin xem lại trong mục Nạp tiền. AI không xác nhận tiền đã vào ngân hàng.')
-      : 'Ảnh KHÔNG được lưu vì Firebase Storage chưa có bucket hợp lệ hoặc tài khoản máy chủ thiếu quyền ghi. Admin chưa thể xem ảnh; hãy bật Firebase Storage và cấu hình đúng bucket. Không cộng ví khi chưa kiểm tra giao dịch thực nhận.';
+      : 'Ảnh chưa lưu được vào Supabase Storage. Admin cần kiểm tra cấu hình kho ảnh và quyền truy cập. Không cộng ví khi chưa kiểm tra giao dịch thực nhận.';
     return res.status(200).json({ analysis, verdict, imageSaved: Boolean(savedPath), imageDeleted: false, note, storageError: storageErrorCode || undefined });
   } catch (error) {
     return fail(res, error, 400);
