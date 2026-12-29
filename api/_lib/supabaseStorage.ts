@@ -41,7 +41,6 @@ export async function readReceipt(path: string) {
   const { key } = config();
   const response = await fetch(objectUrl(path), {
     headers: { apikey: key, Authorization: `Bearer ${key}` },
-    cache: 'no-store',
   });
   if (!response.ok) {
     const detail = (await response.text()).slice(0, 300);
