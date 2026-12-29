@@ -7,9 +7,14 @@ function config() {
   return { url, key };
 }
 
+function bucketRelativePath(path: string) {
+  const clean = String(path || '').replace(/^\\/+/, '');
+  return clean.startsWith(`${BUCKET}/`) ? clean.slice(BUCKET.length + 1) : clean;
+}
+
 function objectUrl(path: string) {
   const { url } = config();
-  const encodedPath = path.split('/').map(encodeURIComponent).join('/');
+  const encodedPath = bucketRelativePath(path).split('/').map(encodeURIComponent).join('/');
   return `${url}/storage/v1/object/${encodeURIComponent(BUCKET)}/${encodedPath}`;
 }
 
@@ -54,7 +59,7 @@ export async function deleteReceipt(path: string) {
       Authorization: `Bearer ${key}`,
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({ prefixes: [path] }),
+    body: JSON.stringify({ prefixes: [bucketRelativePath(path)] }),
   });
   if (!response.ok && response.status !== 404) {
     const detail = (await response.text()).slice(0, 300);
