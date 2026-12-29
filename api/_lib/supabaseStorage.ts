@@ -8,7 +8,7 @@ function config() {
 }
 
 function bucketRelativePath(path: string) {
-  const clean = String(path || '').replace(/^\\/+/, '');
+  const clean = String(path || '').replace(/^\/+/, '');
   return clean.startsWith(`${BUCKET}/`) ? clean.slice(BUCKET.length + 1) : clean;
 }
 
