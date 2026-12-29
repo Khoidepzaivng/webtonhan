@@ -1,5 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { db, fail, receiptBucket } from './_lib/firebaseAdmin.js';
+import { db, fail } from './_lib/firebaseAdmin.js';
+import { readReceipt, deleteReceipt } from './_lib/supabaseStorage.js';
 import { hasAdminSession } from './_lib/adminSession.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -21,13 +22,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(404).json({ error: 'Yêu cầu này không còn ảnh biên lai được lưu.' });
     }
 
-    const file = receiptBucket().file(objectPath);
+    if (!objectPath.startsWith(`topup-receipts/${String(topup.uid || '')}/${id}/`) || objectPath.includes('..')) {
+      return res.status(400).json({ error: 'Đường dẫn ảnh biên lai không hợp lệ.' });
+    }
     if (req.method === 'GET') {
       const mime = String(topup.receiptMimeType || '');
       if (!['image/png', 'image/jpeg', 'image/webp'].includes(mime)) {
         return res.status(415).json({ error: 'Định dạng ảnh không được hỗ trợ.' });
       }
-      const [buffer] = await file.download();
+      const buffer = await readReceipt(objectPath);
       res.setHeader('Content-Type', mime);
       res.setHeader('Content-Length', String(buffer.length));
       res.setHeader('Content-Disposition', 'inline; filename="transfer-receipt"');
@@ -38,7 +41,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (String(req.body?.action || '') !== 'delete') {
         return res.status(400).json({ error: 'Thao tác không hợp lệ.' });
       }
-      await file.delete({ ignoreNotFound: true });
+      await deleteReceipt(objectPath);
       const now = new Date().toISOString();
       const update = { receiptStoragePath: '', receiptMimeType: '', receiptImageAvailable: false, receiptDeletedAt: now, receiptDeletedBy: 'admin-panel' };
       await ref.set(update, { merge: true });
@@ -50,10 +53,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     res.setHeader('Allow', 'GET, POST');
     return res.status(405).json({ error: 'Method not allowed' });
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error || '');
-    if (/bucket.*does not exist|specified bucket does not exist|no such bucket/i.test(message)) {
-      return res.status(503).json({ error: 'Firebase Storage chưa có bucket hoặc tên bucket cấu hình sai. Hãy tạo Storage bucket trong Firebase Console và đặt FIREBASE_STORAGE_BUCKET đúng tên bucket. NVIDIA AI vẫn có thể phân tích ảnh, nhưng Admin chưa thể mở ảnh đã lưu.' });
-    }
     return fail(res, error, 400);
   }
 }
