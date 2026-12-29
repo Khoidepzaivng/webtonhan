@@ -2,7 +2,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { db, fail, requireUser } from './_lib/firebaseAdmin.js';
 import { saveReceipt, deleteReceipt } from './_lib/supabaseStorage.js';
 
-const MODEL = 'meta/llama-3.2-90b-vision-instruct';
+const MODEL = 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning';
 const MAX_IMAGE_BYTES = 3 * 1024 * 1024;
 
 function hasValidImageSignature(bytes: Buffer, mime: string) {
@@ -68,7 +68,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           method: 'POST',
           headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            model: MODEL, temperature: 0.1, max_tokens: 700, stream: false,
+            model: MODEL, temperature: 0.2, max_tokens: 900, stream: false, chat_template_kwargs: { enable_thinking: false },
             messages: [
               {
                 role: 'system',
