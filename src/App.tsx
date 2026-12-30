@@ -12,6 +12,8 @@ import { signInWithPopup, signInWithEmailAndPassword, sendPasswordResetEmail, si
 import { ensureAccount, getAccount, getWalletStatus, listDonations, createTopup, createOrder, createSupport, createDonation, analyzeTopupReceipt, approveTopup, type AccountData, type Donation, type Order, type Topup } from "./api";
 import "./index.css";
 import "./royal-luxury.css";
+import ResponsiveExperienceHeader from "./experience/ResponsiveExperienceHeader";
+
 import heroUrl from "./assets/c08c1373c12dda61-image_dbcd84b204ac.webp";
 import swordsUrl from "./assets/c71f09f621d2c609-image_0abc38409f05.webp";
 import coinsUrl from "./assets/4f20c87e8389d981-image_a1e6d4b4b841.webp";
@@ -236,29 +238,20 @@ export default function App() {
       ) : (
       <>
       <div className="rg-announcement"><span className="rg-status-dot" /> ROYAL GAMING SERVICE DESK <span className="rg-announcement-separator">/</span> Hỗ trợ đơn hàng và giao dịch minh bạch</div>
-      <header className="rg-header">
-        <div className="rg-header-inner">
-          <button type="button" className="rg-brand" onClick={() => go("home")} aria-label="ROYAL GAMING - Trang chủ">
-            <span className="rg-brand-mark">R</span><span><strong>ROYAL GAMING</strong><small>DIGITAL SERVICE HOUSE</small></span>
-          </button>
-          <nav className="rg-desktop-links" aria-label="Điều hướng">
-            <button type="button" onClick={() => go("home")}>Trang chủ</button>
-            <button type="button" aria-expanded={megaOpen} onClick={() => setMegaOpen(v => !v)}>Dịch vụ <ChevronDown size={14}/></button>
-            <button type="button" onClick={() => go("account")}>Đơn hàng</button>
-            <button type="button" onClick={() => go("support")}>Hỗ trợ</button>
-          </nav>
-          <div className="rg-header-actions">
-            <button type="button" className="rg-icon-button" aria-label="Tìm kiếm dịch vụ" onClick={() => setSearchOpen(true)}><Search size={18}/></button>
-            <button type="button" className="rg-wallet-link" onClick={() => go("topup")}><Wallet size={16}/><span>{fmt(balance)}</span></button>
-            <button type="button" className="rg-account-link" onClick={() => go("account")}><User size={17}/><span>Tài khoản</span></button>
-            <button type="button" className="rg-mobile-menu" aria-label="Mở danh mục dịch vụ" onClick={() => setMegaOpen(v => !v)}><LayoutGrid size={19}/></button>
-          </div>
-        </div>
-        {megaOpen && <div className="rg-mega-menu">
-          <div className="rg-mega-intro"><span className="rg-eyebrow">SERVICE COLLECTION</span><h3>Dịch vụ được tuyển chọn</h3><p>Chọn đúng mục tiêu, xem giá rõ ràng và tạo đơn trong vài bước.</p><button type="button" onClick={() => {setMegaOpen(false);go("cats");}}>Xem toàn bộ dịch vụ <ArrowRight size={15}/></button></div>
-          <div className="rg-mega-categories">{CATS.map(c=><button key={c.id} type="button" onClick={()=>{setCatFilter(c.id);setMegaOpen(false);go("home");}}><img src={c.img} alt=""/><span><strong>{c.name}</strong><small>{SERVICES.filter(s=>s.cat===c.id).length} dịch vụ · thời gian xác nhận khi đặt</small></span><ChevronRight size={16}/></button>)}</div>
-        </div>}
-      </header>
+      <ResponsiveExperienceHeader
+        balance={fmt(balance)}
+        onHome={() => go("home")}
+        onServices={() => go("cats")}
+        onOrders={() => go("account")}
+        onSupport={() => go("support")}
+        onWallet={() => go("topup")}
+        onAccount={() => go("account")}
+        onSearch={() => setSearchOpen(true)}
+      />
+      {megaOpen && <div className="rg-mega-menu">
+        <div className="rg-mega-intro"><span className="rg-eyebrow">SERVICE COLLECTION</span><h3>Dịch vụ được tuyển chọn</h3><p>Chọn đúng mục tiêu, xem giá rõ ràng và tạo đơn trong vài bước.</p><button type="button" onClick={() => {setMegaOpen(false);go("cats");}}>Xem toàn bộ dịch vụ <ArrowRight size={15}/></button></div>
+        <div className="rg-mega-categories">{CATS.map(c=><button key={c.id} type="button" onClick={()=>{setCatFilter(c.id);setMegaOpen(false);go("home");}}><img src={c.img} alt=""/><span><strong>{c.name}</strong><small>{SERVICES.filter(s=>s.cat===c.id).length} dịch vụ · thời gian xác nhận khi đặt</small></span><ChevronRight size={16}/></button>)}</div>
+      </div>}
       {searchOpen && <div className="rg-search-backdrop" role="dialog" aria-modal="true" aria-label="Tìm kiếm dịch vụ" onMouseDown={e=>{if(e.target===e.currentTarget)setSearchOpen(false);}}>
         <div className="rg-search-panel"><div className="rg-search-heading"><span className="rg-eyebrow">SEARCH ROYAL SERVICES</span><button type="button" className="rg-icon-button" aria-label="Đóng tìm kiếm" onClick={()=>setSearchOpen(false)}><X size={18}/></button></div>
           <label className="rg-search-field"><Search size={19}/><input autoFocus value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"){setSearchOpen(false);go("home");}}} placeholder="Bạn đang tìm dịch vụ nào?"/></label>
