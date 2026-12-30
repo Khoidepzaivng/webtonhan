@@ -145,6 +145,7 @@ if(currentTab==="topups"){
   const actionHtml=(["cho-xac-nhan","ai-review"].includes(x.status)?'<div class="itemhead" style="margin-top:12px"><button class="primary approve" data-id="'+safe(x.id)+'">Đã nhận tiền · Cộng ví</button><button class="reject" data-id="'+safe(x.id)+'">Từ chối yêu cầu</button></div>':"");
   return '<article class="item" id="topup-'+safe(x.id)+'"><div class="itemhead"><b>'+safe(x.code||"TN-?")+' · Tài khoản '+safe(x.tnCode||"Chưa rõ")+'</b><span class="tag">'+(x.status==="da-nap"?"Đã nhận":x.status==="tu-choi"?"Đã từ chối":x.status==="chua-nhan-tien"?"Chưa nhận tiền":x.status==="ai-review"?"AI đã phân tích · Chờ Admin":"Chờ xác nhận")+'</span></div><p>'+safe(x.name)+' · '+safe(x.contact)+'</p><div class="itemhead"><span class="muted">'+date(x.createdAt)+'</span><span class="price">'+money(x.amount)+'</span></div>'+aiHtml+imageHtml+actionHtml+"</article>";
 }if(currentTab==="tickets")return '<article class="item"><b>'+safe(x.name)+'</b><p>'+safe(x.contact)+'</p><p>'+safe(x.message)+'</p><span class="muted">'+date(x.createdAt)+'</span></article>';
+if(currentTab==="donations"){const status=String(x.status||"cho-xac-nhan");const pending=status==="cho-xac-nhan";const label=status==="da-xac-nhan"?"Đã xác nhận":status==="tu-choi"?"Đã từ chối":"Chờ xác nhận tiền";const actions=pending?'<div class="itemhead" style="margin-top:12px"><button class="primary donation-approve" data-id="'+safe(x.id)+'">Đã nhận tiền · Công khai</button><button class="reject donation-reject" data-id="'+safe(x.id)+'">Chưa nhận · Từ chối</button></div>':"";return '<article class="item"><div class="itemhead"><b>'+safe(x.name)+'</b><span class="tag">'+label+'</span></div><p>'+safe(x.message||"")+'</p><div class="itemhead"><span class="muted">'+date(x.createdAt)+'</span><span class="price">'+money(x.amount)+'</span></div>'+actions+'</article>';}
 return '<article class="item"><div class="itemhead"><b>'+safe(x.name)+'</b><span class="price">'+money(x.amount)+'</span></div><p>'+safe(x.message||"")+'</p><span class="muted">'+date(x.createdAt)+'</span></article>';
 }).join("");}
 $("tabs").addEventListener("click",e=>{const b=e.target.closest("[data-tab]");if(!b)return;currentTab=b.dataset.tab;render();});
@@ -155,6 +156,16 @@ $("content").addEventListener("click",async e=>{
     remove.disabled=true;
     try{await api("/api/manage-topup-receipt",{method:"POST",body:JSON.stringify({id:remove.dataset.id,action:"delete"})});toast("Đã xóa ảnh biên lai.");await load();}
     catch(err){toast(err.message);remove.disabled=false;}
+    return;
+  }
+  const donationApprove=e.target.closest(".donation-approve"),donationReject=e.target.closest(".donation-reject"),donationButton=donationApprove||donationReject;
+  if(donationButton){
+    const action=donationApprove?"approve":"reject";
+    const promptText=donationApprove?"Chỉ xác nhận khi đã kiểm tra tài khoản ngân hàng và thấy khoản Donate thực nhận. Công khai khoản này?":"Từ chối yêu cầu Donate này?";
+    if(!confirm(promptText))return;
+    donationButton.disabled=true;
+    try{await api("/api/admin-donation",{method:"POST",body:JSON.stringify({id:donationButton.dataset.id,action})});toast(donationApprove?"Đã xác nhận Donate và cập nhật bảng công khai.":"Đã từ chối yêu cầu Donate.");await load();}
+    catch(err){toast(err.message);donationButton.disabled=false;}
     return;
   }
   const approve=e.target.closest(".approve"),reject=e.target.closest(".reject"),b=approve||reject;
