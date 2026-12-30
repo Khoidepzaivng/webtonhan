@@ -3,7 +3,7 @@ import { auth } from './firebase';
 export type OrderItem = { id: string; name: string; price: number; qty: number };
 export type Order = { id: string; code: string; uid: string; accountId: string; contact: string; note: string; items: OrderItem[]; total: number; status: string; payment: string; createdAt: string };
 export type Ticket = { id: string; uid: string; name: string; contact: string; message: string; createdAt: string };
-export type Donation = { id: string; uid: string; name: string; amount: number; message: string; createdAt: string };
+export type Donation = { id: string; uid: string; name: string; amount: number; message: string; createdAt: string; status?: string };
 export type Topup = { id: string; uid: string; code: string; name: string; contact: string; amount: number; status: string; createdAt: string };
 export type AccountData = { isOwner: boolean; balance: number; accountCode: string; loginMethod: string; email: string; orders: Order[]; tickets: Ticket[]; donations: Donation[]; topups: Topup[] };
 
