@@ -25,11 +25,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   try {
     const user=await requireUser(req); const uid=user.uid; const store=db();
     if (req.method==='GET' && req.query.action==='donations') {
-      const snap=await store.collection('donations').orderBy('createdAt','desc').limit(100).get();
-      // The public leaderboard only needs display fields. Never expose UID or private account data.
-      return res.status(200).json(snap.docs.map(d=>{
+      const snap=await store.collection('donations').orderBy('createdAt','desc').limit(200).get();
+      // Only donations confirmed by Admin after checking the bank account appear publicly.
+      // Legacy records without an explicit confirmed status remain hidden until reviewed.
+      const confirmed=snap.docs.filter(d=>d.data().status==='da-xac-nhan').slice(0,100);
+      return res.status(200).json(confirmed.map(d=>{
         const data=d.data();
-        return {id:d.id,name:String(data.name||'Người dùng').slice(0,80),amount:Number(data.amount||0),message:String(data.message||'').slice(0,300),createdAt:data.createdAt||''};
+        return {id:d.id,name:String(data.name||'Người dùng').slice(0,80),amount:Number(data.amount||0),message:String(data.message||'').slice(0,300),createdAt:data.createdAt||'',status:'da-xac-nhan'};
       }));
     }
     if (req.method!=='POST') return res.status(405).json({error:'Method not allowed'});
@@ -78,7 +80,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const amount=Number(b.amount); if(!Number.isInteger(amount)||amount<1000||amount>100000000) throw new Error('Số tiền Donate không hợp lệ.');
       const name=String(b.name||profile.displayName||'').trim().slice(0,80);
       if (!name) throw new Error('Vui lòng nhập tên hiển thị Donate.');
-      const id=store.collection('donations').doc().id; return res.status(200).json(await saveForUser(uid,'donations',id,{name,amount,message:String(b.message||'').trim().slice(0,300),createdAt:stamp()}));
+      const id=store.collection('donations').doc().id;
+      const donation=await saveForUser(uid,'donations',id,{name,amount,message:String(b.message||'').trim().slice(0,300),status:'cho-xac-nhan',createdAt:stamp()});
+      const base=(process.env.APP_URL||'https://webtonhan.vercel.app').replace(/\/$/,'');
+      const adminUrl=base+'/adminonggiabatcoctrecon%40webtonhan/';
+      const html=`<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;color:#172033"><h2>ROYAL GAMING · Donate chờ xác nhận</h2><p>Người gửi: <b>${escapeHtml(name)}</b></p><p>Số tiền dự kiến: <b>${amount.toLocaleString('vi-VN')}đ</b></p><p>Lời nhắn: ${escapeHtml(String(b.message||'').trim().slice(0,300))}</p><p>Yêu cầu chưa được tính vào bảng Donate cho đến khi Admin xác minh tiền thực nhận.</p><p><a href="${adminUrl}">Mở Admin Control Panel để xác nhận</a></p></div>`;
+      await notifyAdmins('[ROYAL GAMING] Donate chờ xác nhận',html);
+      return res.status(200).json(donation);
     }
     return res.status(400).json({error:'Không nhận diện được thao tác.'});
   } catch(e) { return fail(res,e,400); }
