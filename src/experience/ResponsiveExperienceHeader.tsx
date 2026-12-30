@@ -1,4 +1,5 @@
 import { useState } from "react";
+import "./optical-experience.css";
 import { ChevronDown, Crown, LayoutGrid, Search, User, Wallet, X, Home, ClipboardList, Headphones } from "lucide-react";
 
 type Props = {
