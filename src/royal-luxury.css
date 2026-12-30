@@ -168,3 +168,133 @@ html,body,#root{background:var(--rg-bg)!important;color:var(--rg-ivory);font-fam
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
   #root .neon-card,#root .story-card,#root .editorial-feature,.rg-header,.rg-mega-menu,.rg-search-panel,#root .shop-nav-inner{background:rgba(20,21,27,.96)!important}
 }
+
+
+/* =========================================================
+   ROYAL GAMING — DUAL DEVICE EXPERIENCE
+   Mobile: compact, touch-first, low-motion / low-cost.
+   Desktop: editorial layout + layered optical Liquid Glass.
+   ========================================================= */
+:root{
+  --rg-glass-tint:rgba(255,255,255,.075);
+  --rg-glass-stroke:rgba(255,255,255,.24);
+  --rg-glass-specular:rgba(255,255,255,.58);
+  --rg-glass-shadow:0 22px 70px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.22);
+}
+#root .rg-header{background:rgba(12,12,16,.68);backdrop-filter:blur(22px) saturate(180%);-webkit-backdrop-filter:blur(22px) saturate(180%)}
+#root .neon-card,#root .story-card,#root .editorial-feature{position:relative;isolation:isolate;overflow:hidden}
+#root .neon-card::before,#root .story-card::before,#root .editorial-feature::before{
+ content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;
+ background:linear-gradient(135deg,rgba(255,255,255,.13),transparent 23%,transparent 68%,rgba(255,255,255,.035)),
+ radial-gradient(500px 180px at 0% 0%,rgba(255,255,255,.09),transparent 65%);
+}
+#root .neon-card::after,#root .story-card::after{
+ content:"";position:absolute;inset:0;z-index:3;pointer-events:none;border-radius:inherit;
+ background:linear-gradient(118deg,transparent 0%,rgba(255,255,255,.075) 18%,transparent 34%);
+ opacity:0;transform:translateX(-35%);transition:opacity .45s ease,transform .8s cubic-bezier(.2,.7,.2,1)
+}
+#root .neon-card:hover::after,#root .story-card:hover::after{opacity:1;transform:translateX(25%)}
+#root .rg-home-hero{position:relative;isolation:isolate}
+#root .rg-home-hero::before{content:"";position:absolute;inset:-18px -24px;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 70% 40%,rgba(200,169,106,.13),transparent 56%);filter:blur(24px)}
+#root .rg-home-hero-art{position:relative;overflow:hidden;border:1px solid rgba(255,255,255,.22);box-shadow:0 28px 90px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.4)}
+#root .rg-home-hero-art::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(130deg,rgba(255,255,255,.22),transparent 22%,transparent 70%,rgba(200,169,106,.15));mix-blend-mode:screen}
+#root .rg-service-meta{font-size:10px;line-height:1.55;color:var(--rg-muted);margin-top:5px}
+#root .shop-nav-inner{background:rgba(15,15,20,.72)!important;border:1px solid rgba(255,255,255,.22)!important;backdrop-filter:blur(24px) saturate(190%);-webkit-backdrop-filter:blur(24px) saturate(190%);box-shadow:0 12px 45px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.24)!important}
+#root button{ -webkit-tap-highlight-color:transparent }
+#root button:active{transform:scale(.975)}
+@media (min-width:1100px){
+ #root .shop-shell{max-width:1540px!important;padding:44px clamp(34px,5vw,92px) 110px!important}
+ #root .rg-announcement{height:34px;letter-spacing:.2em}
+ #root .rg-header-inner{height:86px}
+ #root .rg-brand-mark{width:44px;height:44px;border-radius:14px;box-shadow:0 0 24px rgba(200,169,106,.16),inset 0 1px rgba(255,255,255,.35)}
+ #root .rg-desktop-links{gap:clamp(28px,3vw,52px)}
+ #root .rg-desktop-links button{position:relative;font-size:13px}
+ #root .rg-desktop-links button::after{content:"";position:absolute;left:0;right:100%;bottom:5px;height:1px;background:linear-gradient(90deg,var(--rg-gold),rgba(255,255,255,.7));transition:right .35s ease}
+ #root .rg-desktop-links button:hover::after{right:0}
+ #root .rg-header{background:rgba(10,10,13,.56);backdrop-filter:blur(28px) saturate(190%);-webkit-backdrop-filter:blur(28px) saturate(190%);border-bottom-color:rgba(255,255,255,.16);box-shadow:0 12px 40px rgba(0,0,0,.16)}
+ #root .rg-wallet-link,#root .rg-icon-button{background:linear-gradient(145deg,rgba(255,255,255,.13),rgba(255,255,255,.035))!important;backdrop-filter:blur(18px) saturate(170%);-webkit-backdrop-filter:blur(18px) saturate(170%);border-color:rgba(255,255,255,.2)!important;box-shadow:inset 0 1px rgba(255,255,255,.22),0 8px 22px rgba(0,0,0,.18)}
+ #root .rg-account-link{background:linear-gradient(135deg,#f7edcf,#c8a96a)!important;box-shadow:0 8px 28px rgba(200,169,106,.2),inset 0 1px rgba(255,255,255,.7)}
+ #root .rg-home-hero{min-height:510px;display:grid;grid-template-columns:minmax(0,1.04fr) minmax(380px,.96fr);align-items:center;gap:clamp(36px,5vw,86px);padding:52px 0 66px}
+ #root .rg-home-hero-copy{max-width:650px}
+ #root .rg-home-hero-copy h2{font-size:clamp(48px,5vw,76px);line-height:1.03;letter-spacing:-.065em}
+ #root .rg-home-hero-copy p{max-width:520px;font-size:15px;line-height:1.9}
+ #root .rg-home-hero-art{height:440px;border-radius:30px;transform:perspective(1200px) rotateY(-4deg) rotateX(1deg);transition:transform .8s cubic-bezier(.2,.7,.2,1),box-shadow .8s}
+ #root .rg-home-hero-art:hover{transform:perspective(1200px) rotateY(0) rotateX(0) translateY(-7px);box-shadow:0 38px 110px rgba(0,0,0,.55),0 0 45px rgba(200,169,106,.12)}
+ #root .rg-home-hero-art img{transition:transform 1.2s cubic-bezier(.2,.7,.2,1);filter:saturate(.9) contrast(1.05)}
+ #root .rg-home-hero-art:hover img{transform:scale(1.045)}
+ #root .shop-shell .grid.grid-cols-2.gap-2\.5{grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+ #root .shop-shell .grid.grid-cols-2.gap-2\.5.sm\:gap-3{grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+ #root .shop-shell .grid.grid-cols-2.gap-2\.5.sm\:gap-3.lg\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+ #root article.neon-card{padding:17px!important;border-radius:22px!important;background:linear-gradient(145deg,rgba(255,255,255,.105),rgba(255,255,255,.025) 46%,rgba(200,169,106,.045))!important;border:1px solid rgba(255,255,255,.2)!important;box-shadow:var(--rg-glass-shadow)!important;backdrop-filter:blur(22px) saturate(175%);-webkit-backdrop-filter:blur(22px) saturate(175%);transition:transform .55s cubic-bezier(.2,.8,.2,1),border-color .4s,box-shadow .5s}
+ #root article.neon-card:hover{transform:translateY(-8px) rotateX(1.5deg);border-color:rgba(235,215,170,.48)!important;box-shadow:0 30px 75px rgba(0,0,0,.42),0 0 36px rgba(200,169,106,.1),inset 0 1px rgba(255,255,255,.35)!important}
+ #root article.neon-card>div:first-of-type{height:170px!important;border-radius:16px!important;border-color:rgba(255,255,255,.2)!important;background:linear-gradient(145deg,rgba(255,255,255,.12),rgba(255,255,255,.025))!important}
+ #root article.neon-card .floaty{transition:transform .6s cubic-bezier(.2,.8,.2,1),filter .6s}
+ #root article.neon-card:hover .floaty{transform:translateY(-7px) scale(1.12) rotate(-5deg)}
+ #root .story-card{background:linear-gradient(145deg,rgba(255,255,255,.09),rgba(255,255,255,.025))!important;border-color:rgba(255,255,255,.17)!important;backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%);transition:transform .45s,border-color .4s}
+ #root .story-card:hover{transform:translateY(-6px);border-color:rgba(200,169,106,.5)!important}
+ #root .editorial-feature{background:linear-gradient(120deg,rgba(255,255,255,.09),rgba(255,255,255,.025))!important;border-color:rgba(255,255,255,.18)!important;backdrop-filter:blur(22px) saturate(170%);-webkit-backdrop-filter:blur(22px) saturate(170%)}
+ #root .shop-nav{display:none}
+ #root .shop-shell{padding-bottom:48px!important}
+ #root .rg-mega-menu,#root .rg-search-panel{background:rgba(20,20,25,.72)!important;border:1px solid rgba(255,255,255,.23)!important;backdrop-filter:blur(32px) saturate(190%);-webkit-backdrop-filter:blur(32px) saturate(190%);box-shadow:0 35px 100px rgba(0,0,0,.5),inset 0 1px rgba(255,255,255,.2)}
+ #root .btn-fire,#root .luxury-button{position:relative;overflow:hidden;transition:transform .35s,box-shadow .4s,filter .4s}
+ #root .btn-fire::after,#root .luxury-button::after{content:"";position:absolute;top:-80%;left:-45%;width:35%;height:260%;transform:rotate(25deg);background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);transition:left .8s cubic-bezier(.2,.7,.2,1)}
+ #root .btn-fire:hover::after,#root .luxury-button:hover::after{left:130%}
+ #root .btn-fire:hover,#root .luxury-button:hover{transform:translateY(-2px);box-shadow:0 12px 32px rgba(200,169,106,.24);filter:brightness(1.06)}
+}
+@media (min-width:700px) and (max-width:1099px){
+ #root .shop-shell{max-width:980px!important;padding:28px 28px 100px!important}
+ #root .rg-home-hero{gap:24px}
+ #root .shop-nav-inner{max-width:700px!important}
+}
+@media (max-width:699px){
+ #root .rg-announcement{height:27px;font-size:8px;letter-spacing:.08em;padding:0 6px;white-space:nowrap;overflow:hidden}
+ #root .rg-header{top:0;background:rgba(12,12,16,.86);backdrop-filter:blur(18px) saturate(150%);-webkit-backdrop-filter:blur(18px) saturate(150%)}
+ #root .rg-header-inner{height:62px;padding:0 13px;gap:8px}
+ #root .rg-brand{min-width:0;gap:8px;flex:1}
+ #root .rg-brand-mark{width:34px;height:34px;font-size:19px}
+ #root .rg-brand strong{font-size:11px;letter-spacing:.1em}
+ #root .rg-brand small{font-size:7px;letter-spacing:.12em}
+ #root .rg-desktop-links{display:none}
+ #root .rg-header-actions{gap:5px}
+ #root .rg-header-actions .rg-wallet-link{display:none}
+ #root .rg-account-link{display:none!important}
+ #root .rg-icon-button{width:36px;min-height:36px}
+ #root .rg-mobile-menu{display:flex!important;width:36px;justify-content:center}
+ #root .shop-shell{padding:16px 12px 108px!important}
+ #root header.relative.-mx-3{height:94px!important;margin:0 0 10px!important}
+ #root header.relative.-mx-3 .royal-wordmark{font-size:clamp(29px,9vw,43px)!important}
+ #root .neon-card,#root .story-card{border-radius:16px!important}
+ #root .rg-home-hero{display:flex;flex-direction:column;gap:15px;padding:22px 0 12px}
+ #root .rg-home-hero-copy h2{font-size:clamp(31px,8.5vw,43px);line-height:1.08;letter-spacing:-.055em}
+ #root .rg-home-hero-copy p{font-size:12px;line-height:1.75}
+ #root .rg-home-hero-art{width:100%;height:190px;border-radius:18px;transform:none}
+ #root .rg-hero-actions{gap:8px;flex-wrap:wrap}
+ #root .rg-hero-actions button{min-height:42px;font-size:11px}
+ #root .rg-hero-meta{gap:10px;flex-wrap:wrap;font-size:9px}
+ #root .shop-shell .grid.grid-cols-2.gap-2\.5.sm\:gap-3.lg\:grid-cols-3{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ #root article.neon-card{padding:9px!important;border-radius:15px!important}
+ #root article.neon-card>div:first-of-type{height:88px!important;border-radius:11px!important}
+ #root article.neon-card h3{font-size:12px;line-height:1.35}
+ #root article.neon-card p{font-size:10px}
+ #root article.neon-card .btn-fire{font-size:10px;padding:9px 5px}
+ #root article.neon-card button[aria-label^="Thêm"]{width:34px}
+ #root .shop-nav{padding-left:8px;padding-right:8px;padding-bottom:max(7px,var(--safe-area-inset-bottom))!important}
+ #root .shop-nav-inner{max-width:100%!important;border-radius:19px!important;padding:5px!important}
+ #root .shop-nav button{min-height:48px;font-size:9px;gap:2px}
+ #root .shop-nav button svg{width:19px;height:19px}
+ #root .shop-shell .grid.grid-cols-3.gap-2{gap:5px}
+ #root .shop-shell .grid.grid-cols-3.gap-2>div{padding:8px 5px!important;gap:5px}
+ #root .shop-shell .grid.grid-cols-3.gap-2>div svg{width:19px;height:19px}
+ #root .shop-shell .grid.grid-cols-3.gap-2>div p:first-of-type{font-size:10px}
+ #root .rg-mega-menu{left:8px;right:8px;transform:none;width:auto;grid-template-columns:1fr;gap:12px;padding:15px;border-radius:0 0 18px 18px}
+ #root .rg-mega-intro h3{font-size:20px}
+ #root .rg-mega-categories>button{margin-top:8px}
+ #root .rg-search-panel{margin:12px;border-radius:20px}
+ #root .shop-shell footer{margin-bottom:12px}
+}
+@media (prefers-reduced-motion:reduce){
+ #root *,#root *::before,#root *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}
+}
+@supports not ((backdrop-filter:blur(2px)) or (-webkit-backdrop-filter:blur(2px))){
+ #root .rg-header,#root .shop-nav-inner,#root article.neon-card,#root .story-card,#root .editorial-feature{background:rgba(18,18,22,.96)!important}
+}
