@@ -1544,7 +1544,8 @@ function DonateView({ donations, onDonated }: { donations: Donation[]; onDonated
   const [err, setErr] = useState("");
   const [done, setDone] = useState<Donation | null>(null);
   const [busy, setBusy] = useState(false);
-  const total = donations.reduce((s, d) => s + d.amount, 0);
+  const confirmedDonations = donations.filter((d) => d.status === "da-xac-nhan");
+  const total = confirmedDonations.reduce((s, d) => s + d.amount, 0);
   const finalAmount = custom.trim() ? Number(custom.replace(/[^\d]/g, "")) || 0 : amount;
 
   const submit = async () => {
@@ -1595,14 +1596,13 @@ function DonateView({ donations, onDonated }: { donations: Donation[]; onDonated
         </label>
         {err && <p className="pop mt-3 rounded-xl border border-red-400/70 bg-red-500/15 px-3 py-2 text-sm font-semibold text-red-200">{err}</p>}
         {done && (
-          <p className="pop mt-3 rounded-xl border border-emerald-400/70 bg-emerald-500/15 px-3 py-2.5 text-sm font-semibold leading-relaxed text-emerald-100">
-            Cảm ơn <strong className="[overflow-wrap:anywhere]">{done.name}</strong> đã Donate{" "}
-            <strong>{fmt(done.amount)}</strong>! Nhắn Zalo {HOTLINE} cho shop để hoàn tất chuyển khoản nhé.
+          <p className="pop mt-3 rounded-xl border border-amber-300/70 bg-amber-500/10 px-3 py-2.5 text-sm font-semibold leading-relaxed text-amber-100">
+            Đã gửi yêu cầu Donate <strong>{fmt(done.amount)}</strong>. Khoản này chỉ xuất hiện trên bảng công khai sau khi Admin kiểm tra ngân hàng và xác nhận đã nhận tiền. Nhắn Zalo {HOTLINE} nếu cần hướng dẫn chuyển khoản.
           </p>
         )}
         <button type="button" onClick={submit} disabled={busy}
           className="btn-fire mt-3 flex w-full items-center justify-center gap-2 rounded-2xl px-4 py-3.5 text-base font-extrabold text-white disabled:opacity-60">
-          <Gift className="h-5 w-5" /> {busy ? "Đang ghi nhận…" : "Donate " + fmt(finalAmount)}
+          <Gift className="h-5 w-5" /> {busy ? "Đang gửi yêu cầu…" : "Gửi yêu cầu Donate " + fmt(finalAmount)}
         </button>
         <a href="https://zalo.me/84355123456" target="_blank" rel="noopener noreferrer" className="mt-2 flex items-center justify-center gap-2 rounded-xl border border-violet-400 px-4 py-3 text-sm font-bold">
           <Phone className="h-4 w-4" /> Nhắn Zalo {HOTLINE} để chuyển khoản
@@ -1610,13 +1610,13 @@ function DonateView({ donations, onDonated }: { donations: Donation[]; onDonated
       </section>
 
       <SectionTitle>Bảng <span className="title-grad">Donate</span>
-        {donations.length > 0 && <span className="text-base font-bold text-amber-300">Tổng {fmt(total)}</span>}
+        {confirmedDonations.length > 0 && <span className="text-base font-bold text-amber-300">Tổng đã xác nhận {fmt(total)}</span>}
       </SectionTitle>
-      {donations.length === 0 ? (
+      {confirmedDonations.length === 0 ? (
         <p className="neon-card mt-3 p-5 text-center text-sm text-[var(--muted)]">Chưa có lượt Donate nào — bạn là người đầu tiên nhé!</p>
       ) : (
         <div className="mt-3 space-y-2">
-          {donations.map((d, i) => (
+          {confirmedDonations.map((d, i) => (
             <article key={d.id} className="neon-card flex items-center gap-3 p-3">
               <span className={`font-display flex h-10 w-10 shrink-0 items-center justify-center rounded-full font-extrabold ${
                 i === 0 ? "bg-gradient-to-br from-amber-400 to-orange-500 text-black" : "bg-violet-600/40"
